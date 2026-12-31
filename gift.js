@@ -1,83 +1,81 @@
-// Gift website navigation
-
-let currentStep = 0;
-
+// Gift navigation
 function nextStep(step) {
-  const steps = document.querySelectorAll(".step");
-
-  steps.forEach((item, index) => {
-    item.style.display = index === step ? "flex" : "none";
+  document.querySelectorAll(".step").forEach(section => {
+    section.style.display = "none";
   });
 
-  currentStep = step;
+  const selectedStep = document.getElementById("step" + step);
+
+  if (selectedStep) {
+    selectedStep.style.display = "flex";
+  }
+
+  if (step === 5) {
+    updateMessage();
+  }
 }
 
 // Photo selection
 const photoPicker = document.getElementById("photoPicker");
 
-if (photoPicker) {
-  photoPicker.addEventListener("change", function () {
-    const file = this.files[0];
+photoPicker.addEventListener("change", function () {
+  const file = this.files[0];
 
-    if (!file) return;
+  if (!file) return;
 
-    const portraitPicker = document.getElementById("picker");
+  document.getElementById("photoName").textContent = file.name;
 
-    if (portraitPicker) {
-      const transfer = new DataTransfer();
-      transfer.items.add(file);
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
 
-      portraitPicker.files = transfer.files;
-      portraitPicker.dispatchEvent(
-        new Event("change", { bubbles: true })
-      );
-    }
-  });
-}
+  const portraitPicker = document.getElementById("picker");
+  portraitPicker.files = transfer.files;
+
+  portraitPicker.dispatchEvent(
+    new Event("change", { bubbles: true })
+  );
+});
 
 // Music selection
 const musicPicker = document.getElementById("musicPicker");
 const musicPreview = document.getElementById("musicPreview");
 
-if (musicPicker && musicPreview) {
-  musicPicker.addEventListener("change", function () {
-    const file = this.files[0];
+musicPicker.addEventListener("change", function () {
+  const file = this.files[0];
 
-    if (file) {
-      musicPreview.src = URL.createObjectURL(file);
-      musicPreview.load();
-    }
-  });
-}
+  if (!file) return;
 
-// Personal message preview
+  document.getElementById("musicName").textContent = file.name;
+
+  musicPreview.src = URL.createObjectURL(file);
+});
+
+// Message preview
 function updateMessage() {
-  const recipient = document.getElementById("recipient");
-  const message = document.querySelector("textarea");
+  const name = document.getElementById("recipient").value;
+  const message = document.getElementById("giftMessage").value;
 
-  const previewName = document.getElementById("previewName");
-  const previewMessage = document.getElementById("previewMessage");
+  document.getElementById("previewName").textContent =
+    name || "Someone Special";
 
-  if (previewName && recipient) {
-    previewName.textContent = recipient.value || "Someone Special";
-  }
-
-  if (previewMessage && message) {
-    previewMessage.textContent =
-      message.value || "You make every moment special!";
-  }
+  document.getElementById("previewMessage").textContent =
+    message || "You make every moment special!";
 }
 
-// Open animated portrait
+// Open portrait
 function openPortrait() {
-  updateMessage();
+  document.getElementById("gift-app").style.display = "none";
 
-  const giftApp = document.getElementById("gift-app");
   const portraitArea = document.getElementById("portrait-area");
+  portraitArea.hidden = false;
+  portraitArea.style.display = "block";
 
-  if (giftApp) giftApp.style.display = "none";
-  if (portraitArea) portraitArea.style.display = "block";
+  if (musicPreview.src) {
+    musicPreview.play().catch(() => {
+      console.log("Tap play to start music.");
+    });
+  }
 }
 
-// Start at first step
-nextStep(0);
+// Initial screen
+nextStep(1);
