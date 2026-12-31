@@ -550,12 +550,11 @@ async function loadRecipientGift() {
   document.getElementById("recipient-view").hidden = false;
 
   authBox.style.display = "none";
-
-  const { data, error } = await supabaseClient
-    .from("gifts")
-    .select("recipient_name,message,special_message,photo_url,music_url")
-    .eq("gift_code", giftCode)
-    .single();
+const { data, error } = await supabaseClient
+  .rpc("get_gift_by_code", {
+    p_gift_code: giftCode
+  })
+  .maybeSingle();
 
   if (error || !data) {
 
