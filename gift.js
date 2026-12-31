@@ -12,6 +12,15 @@ let currentUser = null;
 const authBox = document.createElement("div");
 
 authBox.id = "creator-auth";
+authBox.style.position = "fixed";
+authBox.style.top = "20px";
+authBox.style.left = "20px";
+authBox.style.right = "20px";
+authBox.style.zIndex = "999999";
+authBox.style.background = "#21182f";
+authBox.style.padding = "25px";
+authBox.style.borderRadius = "15px";
+authBox.style.color = "white";
 authBox.innerHTML = `
 
   <h2>Creator Login 🔐</h2>
