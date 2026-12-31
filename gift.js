@@ -2,11 +2,7 @@
 // SUPABASE AUTHENTICATION
 // =====================================
 
-const supabaseClient = window.supabase.createClient(
-  "https://hcoyipybjavkrenkdjna.supabase.co",
-  "sb_publishable_TS7bYg3agTcHlpiGP9j1BA_MlcCQoL9"
-);
-
+// Uses supabaseClient created in supabase.js
 let currentUser = null;
 
 // =====================================
@@ -17,52 +13,56 @@ const authBox = document.createElement("div");
 
 authBox.id = "creator-auth";
 authBox.innerHTML = `
+
   <h2>Creator Login 🔐</h2>
   <input id="creatorEmail" type="email" placeholder="Your email">
   <input id="creatorPassword" type="password" placeholder="Password">
   <button id="loginButton">Login</button>
   <p id="authStatus"></p>
-`;
-
-document.body.prepend(authBox);
+`;document.body.prepend(authBox);
 
 document.getElementById("loginButton").onclick = async () => {
-  const email = document.getElementById("creatorEmail").value;
-  const password = document.getElementById("creatorPassword").value;
-  const status = document.getElementById("authStatus");
+const email = document.getElementById("creatorEmail").value;
+const password = document.getElementById("creatorPassword").value;
+const status = document.getElementById("authStatus");
 
-  if (!email || !password) {
-    status.textContent = "Enter email and password.";
-    return;
-  }
+if (!email || !password) {
+status.textContent = "Enter email and password.";
+return;
+}
 
-  status.textContent = "Logging in...";
+status.textContent = "Logging in...";
 
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
+const { data, error } =
+await supabaseClient.auth.signInWithPassword({
+email,
+password
+});
 
-  if (error) {
-    status.textContent = error.message;
-    return;
-  }
+if (error) {
+status.textContent = error.message;
+return;
+}
 
-  currentUser = data.user;
+currentUser = data.user;
 
-  status.textContent = "Login successful! ✅";
-  authBox.style.display = "none";
+status.textContent = "Login successful! ✅";
+authBox.style.display = "none";
 };
 
 // Check existing session
 async function checkLogin() {
-  const { data } = await supabaseClient.auth.getSession();
+const { data, error } = await supabaseClient.auth.getSession();
 
-  if (data.session) {
-    currentUser = data.session.user;
-    authBox.style.display = "none";
-  }
+if (error) {
+console.error(error);
+return;
+}
+
+if (data.session) {
+currentUser = data.session.user;
+authBox.style.display = "none";
+}
 }
 
 checkLogin();
@@ -72,19 +72,19 @@ checkLogin();
 // =====================================
 
 function nextStep(step) {
-  document.querySelectorAll(".step").forEach(section => {
-    section.style.display = "none";
-  });
+document.querySelectorAll(".step").forEach(section => {
+section.style.display = "none";
+});
 
-  const selectedStep = document.getElementById("step" + step);
+const selectedStep = document.getElementById("step" + step);
 
-  if (selectedStep) {
-    selectedStep.style.display = "flex";
-  }
+if (selectedStep) {
+selectedStep.style.display = "flex";
+}
 
-  if (step === 5) {
-    updateMessage();
-  }
+if (step === 5) {
+updateMessage();
+}
 }
 
 // =====================================
@@ -94,21 +94,21 @@ function nextStep(step) {
 const photoPicker = document.getElementById("photoPicker");
 
 photoPicker.addEventListener("change", function () {
-  const file = this.files[0];
+const file = this.files[0];
 
-  if (!file) return;
+if (!file) return;
 
-  document.getElementById("photoName").textContent = file.name;
+document.getElementById("photoName").textContent = file.name;
 
-  const transfer = new DataTransfer();
-  transfer.items.add(file);
+const transfer = new DataTransfer();
+transfer.items.add(file);
 
-  const portraitPicker = document.getElementById("picker");
-  portraitPicker.files = transfer.files;
+const portraitPicker = document.getElementById("picker");
+portraitPicker.files = transfer.files;
 
-  portraitPicker.dispatchEvent(
-    new Event("change", { bubbles: true })
-  );
+portraitPicker.dispatchEvent(
+new Event("change", { bubbles: true })
+);
 });
 
 // =====================================
@@ -119,13 +119,13 @@ const musicPicker = document.getElementById("musicPicker");
 const musicPreview = document.getElementById("musicPreview");
 
 musicPicker.addEventListener("change", function () {
-  const file = this.files[0];
+const file = this.files[0];
 
-  if (!file) return;
+if (!file) return;
 
-  document.getElementById("musicName").textContent = file.name;
+document.getElementById("musicName").textContent = file.name;
 
-  musicPreview.src = URL.createObjectURL(file);
+musicPreview.src = URL.createObjectURL(file);
 });
 
 // =====================================
@@ -133,14 +133,14 @@ musicPicker.addEventListener("change", function () {
 // =====================================
 
 function updateMessage() {
-  const name = document.getElementById("recipient").value;
-  const message = document.getElementById("giftMessage").value;
+const name = document.getElementById("recipient").value;
+const message = document.getElementById("giftMessage").value;
 
-  document.getElementById("previewName").textContent =
-    name || "Someone Special";
+document.getElementById("previewName").textContent =
+name || "Someone Special";
 
-  document.getElementById("previewMessage").textContent =
-    message || "You make every moment special!";
+document.getElementById("previewMessage").textContent =
+message || "You make every moment special!";
 }
 
 // =====================================
@@ -164,25 +164,25 @@ document.getElementById("step5").appendChild(giftResult);
 // =====================================
 
 async function uploadGiftFile(file, folder) {
-  const extension = file.name.split(".").pop().toLowerCase();
+const extension = file.name.split(".").pop().toLowerCase();
 
-  const fileName =
-    currentUser.id + "/" +
-    folder + "_" +
-    crypto.randomUUID() + "." +
-    extension;
+const fileName =
+currentUser.id + "/" +
+folder + "_" +
+crypto.randomUUID() + "." +
+extension;
 
-  const { error } = await supabaseClient.storage
-    .from("gift-media")
-    .upload(fileName, file);
+const { error } = await supabaseClient.storage
+.from("gift-media")
+.upload(fileName, file);
 
-  if (error) throw error;
+if (error) throw error;
 
-  const { data } = supabaseClient.storage
-    .from("gift-media")
-    .getPublicUrl(fileName);
+const { data } = supabaseClient.storage
+.from("gift-media")
+.getPublicUrl(fileName);
 
-  return data.publicUrl;
+return data.publicUrl;
 }
 
 // =====================================
@@ -190,76 +190,84 @@ async function uploadGiftFile(file, folder) {
 // =====================================
 
 saveButton.onclick = async () => {
+try {
+giftResult.textContent = "";
+
+if (!currentUser) {
+  giftResult.textContent = "Please login first.";
+  authBox.style.display = "block";
+  return;
+}
+
+const recipient =
+  document.getElementById("recipient").value.trim();
+
+const message =
+  document.getElementById("giftMessage").value.trim();
+
+const photo = photoPicker.files[0];
+const music = musicPicker.files[0];
+
+if (!recipient || !message || !photo || !music) {
+  giftResult.textContent =
+    "Please select a photo, music and enter recipient details.";
+  return;
+}
+
+saveButton.disabled = true;
+saveButton.textContent = "Saving your gift...";
+
+const photoUrl = await uploadGiftFile(photo, "photo");
+const musicUrl = await uploadGiftFile(music, "music");
+
+const { data, error } = await supabaseClient
+  .from("gifts")
+  .insert({
+    recipient_name: recipient,
+    message: message,
+    photo_url: photoUrl,
+    music_url: musicUrl,
+    created_by: currentUser.id
+  })
+  .select("gift_code")
+  .single();
+
+if (error) throw error;
+
+const giftLink =
+  window.location.origin +
+  window.location.pathname +
+  "?gift=" + data.gift_code;
+
+giftResult.innerHTML = `
+  <strong>Gift saved successfully! 🎉</strong><br>
+  <input id="giftLink" readonly>
+  <button id="copyGiftLink">Copy Gift Link</button>
+`;
+
+document.getElementById("giftLink").value = giftLink;
+
+document.getElementById("copyGiftLink").onclick = async () => {
   try {
-    giftResult.textContent = "";
+    await navigator.clipboard.writeText(giftLink);
 
-    if (!currentUser) {
-      giftResult.textContent = "Please login first.";
-      authBox.style.display = "block";
-      return;
-    }
-
-    const recipient =
-      document.getElementById("recipient").value.trim();
-
-    const message =
-      document.getElementById("giftMessage").value.trim();
-
-    const photo = photoPicker.files[0];
-    const music = musicPicker.files[0];
-
-    if (!recipient || !message || !photo || !music) {
-      giftResult.textContent =
-        "Please select a photo, music and enter recipient details.";
-      return;
-    }
-
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving your gift...";
-
-    const photoUrl = await uploadGiftFile(photo, "photo");
-    const musicUrl = await uploadGiftFile(music, "music");
-
-    const { data, error } = await supabaseClient
-      .from("gifts")
-      .insert({
-        recipient_name: recipient,
-        message: message,
-        photo_url: photoUrl,
-        music_url: musicUrl,
-        created_by: currentUser.id
-      })
-      .select("gift_code")
-      .single();
-
-    if (error) throw error;
-
-    const giftLink =
-      window.location.origin +
-      window.location.pathname +
-      "?gift=" + data.gift_code;
-
-    giftResult.innerHTML = `
-      <strong>Gift saved successfully! 🎉</strong><br>
-      <input id="giftLink" readonly value="${giftLink}">
-      <button id="copyGiftLink">Copy Gift Link</button>
-    `;
-
-    document.getElementById("copyGiftLink").onclick = async () => {
-      await navigator.clipboard.writeText(giftLink);
-      giftResult.querySelector("strong").textContent =
-        "Gift link copied! ✅";
-    };
-
-    saveButton.textContent = "Gift Saved ✅";
-
+    giftResult.querySelector("strong").textContent =
+      "Gift link copied! ✅";
   } catch (error) {
-    console.error(error);
-    giftResult.textContent = "Error: " + error.message;
-    saveButton.textContent = "Try Again";
-  } finally {
-    saveButton.disabled = false;
+    giftResult.querySelector("strong").textContent =
+      "Please copy the link manually.";
   }
+};
+
+saveButton.textContent = "Gift Saved ✅";
+
+} catch (error) {
+console.error(error);
+giftResult.textContent = "Error: " + error.message;
+saveButton.textContent = "Try Again";
+} finally {
+saveButton.disabled = false;
+}
 };
 
 // =====================================
@@ -267,18 +275,18 @@ saveButton.onclick = async () => {
 // =====================================
 
 function openPortrait() {
-  document.getElementById("gift-app").style.display = "none";
+document.getElementById("gift-app").style.display = "none";
 
-  const portraitArea = document.getElementById("portrait-area");
+const portraitArea = document.getElementById("portrait-area");
 
-  portraitArea.hidden = false;
-  portraitArea.style.display = "block";
+portraitArea.hidden = false;
+portraitArea.style.display = "block";
 
-  if (musicPreview.src) {
-    musicPreview.play().catch(() => {
-      console.log("Tap play to start music.");
-    });
-  }
+if (musicPreview.src) {
+musicPreview.play().catch(() => {
+console.log("Tap play to start music.");
+});
+}
 }
 
 // =====================================
