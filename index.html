@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Make a Special Gift 🎁</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>  <main id="gift-app"><!-- STEP 1: Welcome -->
+<section class="step active" id="step1">
+  <div class="gift-icon">🎁</div>
+  <h1>Create a Special Gift</h1>
+  <p>Make something beautiful for someone special.</p>
+  <button onclick="nextStep(2)">Create Your Gift →</button>
+</section>
+
+<!-- STEP 2: Photo -->
+<section class="step" id="step2">
+  <h1>Choose a Photo 📸</h1>
+  <p>Select a photo for your animated portrait.</p>
+
+  <label class="upload">
+    Choose Your Photo
+    <input type="file" id="photoPicker" accept="image/*">
+  </label>
+
+  <p id="photoName"></p>
+  <button onclick="nextStep(3)">Next →</button>
+</section>
+
+<!-- STEP 3: Music -->
+<section class="step" id="step3">
+  <h1>Choose Your Music 🎵</h1>
+  <p>Select a song from your device.</p>
+
+  <label class="upload">
+    Choose Music
+    <input type="file" id="musicPicker" accept="audio/*">
+  </label>
+
+  <p id="musicName"></p>
+  <audio id="musicPreview" controls></audio>
+
+  <button onclick="nextStep(4)">Next →</button>
+</section>
+
+<!-- STEP 4: Message -->
+<section class="step" id="step4">
+  <h1>Write Your Message 💌</h1>
+  <p>Add a personal message to your gift.</p>
+
+  <input id="recipient" placeholder="Recipient's name">
+
+  <textarea id="giftMessage"
+    placeholder="Write something special here..."></textarea>
+
+  <button onclick="nextStep(5)">Preview Gift →</button>
+</section>
+
+<!-- STEP 5: Preview -->
+<section class="step" id="step5">
+  <h1>Your Gift Is Ready ✨</h1>
+  <h2 id="previewName"></h2>
+  <p id="previewMessage"></p>
+
+  <button onclick="openPortrait()">Open Animated Portrait</button>
+  <button onclick="nextStep(1)">Create Another Gift</button>
+</section>
+
+  </main>  <!-- Existing portrait animation -->  <div id="portrait-area" hidden>
+    <canvas id="portrait"></canvas><div id="welcome" hidden>
+  <h1>Animated ASCII Portrait</h1>
+  <p>Choose a photo to create your portrait.</p>
+  <label class="button">
+    Choose a photo
+    <input id="picker" type="file" accept="image/*" hidden>
+  </label>
+</div>
+
+<div id="toast" hidden></div>
+
+  </div>  <script src="portrait.js"></script>  <script src="my-portrait.js" onerror="this.remove()"></script>  <script src="animated-ascii.js"></script>  <script src="gift.js"></script></body>
+</html>
