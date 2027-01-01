@@ -955,14 +955,34 @@
   }
 
   function load(src, newSettings) {
-    const img = new Image();
-    img.onload = () => {
-      image = img;
-      if (newSettings) settings = newSettings;
-      startTime = performance.now();
+  const img = new Image();
+
+  img.crossOrigin = "anonymous";
+
+  img.onload = () => {
+    image = img;
+
+    if (newSettings) {
+      settings = newSettings;
+    }
+
+    startTime = performance.now();
+
+    try {
       build();
-    };
-    img.src = src;
+    } catch (error) {
+      console.error("Portrait rendering failed:", error);
+      showToast("Unable to create the animated portrait. Please try another photo.");
+    }
+  };
+
+  img.onerror = () => {
+    console.error("Could not load portrait photo:", src);
+    showToast("Photo could not load. Please check the photo URL.");
+  };
+
+  img.src = src;
+  }
   }
 
   const welcome = document.getElementById("welcome");
