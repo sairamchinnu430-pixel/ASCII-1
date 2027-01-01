@@ -7,84 +7,78 @@ let currentUser = null;
 const authBox = document.createElement("div");
 
 authBox.id = "creator-auth";
-authBox.style.cssText = `
-  position:fixed;
-  top:20px;
-  left:20px;
-  right:20px;
-  z-index:999999;
-  background:#21182f;
-  padding:25px;
-  border-radius:15px;
-  color:white;
-`;
+
+authBox.style.cssText = "position:fixed; top:20px; left:20px; right:20px; z-index:999999; background:#21182f; padding:25px; border-radius:15px; color:white;";
 
 authBox.innerHTML = `
+
   <h2>Creator Login 🔐</h2>
   <input id="creatorEmail" type="email" placeholder="Your email">
   <input id="creatorPassword" type="password" placeholder="Password">
   <button id="loginButton">Login</button>
   <p id="authStatus"></p>
-`;
-
-document.body.prepend(authBox);
+`;document.body.prepend(authBox);
 
 document.getElementById("loginButton").onclick = async () => {
-  const email = document.getElementById("creatorEmail").value;
-  const password = document.getElementById("creatorPassword").value;
-  const status = document.getElementById("authStatus");
 
-  if (!email || !password) {
-    status.textContent = "Enter email and password.";
-    return;
-  }
+const email = document.getElementById("creatorEmail").value;
+const password = document.getElementById("creatorPassword").value;
+const status = document.getElementById("authStatus");
 
-  status.textContent = "Logging in...";
+if (!email || !password) {
+status.textContent = "Enter email and password.";
+return;
+}
 
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
-      email,
-      password
-    });
+status.textContent = "Logging in...";
 
-  if (error) {
-    status.textContent = error.message;
-    return;
-  }
+const { data, error } =
+await supabaseClient.auth.signInWithPassword({
+email,
+password
+});
 
-  currentUser = data.user;
-  authBox.style.display = "none";
+if (error) {
+status.textContent = error.message;
+return;
+}
+
+currentUser = data.user;
+authBox.style.display = "none";
+
 };
 
 async function checkLogin() {
-  const { data, error } = await supabaseClient.auth.getSession();
 
-  if (error) {
-    console.error(error);
-    return;
-  }
+const { data, error } = await supabaseClient.auth.getSession();
 
-  if (data.session) {
-    currentUser = data.session.user;
-    authBox.style.display = "none";
-  }
+if (error) {
+console.error(error);
+return;
+}
+
+if (data.session) {
+currentUser = data.session.user;
+authBox.style.display = "none";
+}
+
 }
 
 checkLogin();
-
 
 // =====================================
 // ELEMENTS
 // =====================================
 
 const photoPicker = document.getElementById("photoPicker");
+
 const musicPicker = document.getElementById("musicPicker");
 
 const musicPreview = document.getElementById("musicPreview");
 
 const saveButton = document.getElementById("saveGiftButton");
-const giftResult = document.getElementById("giftResult");
 
+const giftResult = document.getElementById("giftResult");
 
 // =====================================
 // NAVIGATION
@@ -92,52 +86,99 @@ const giftResult = document.getElementById("giftResult");
 
 function nextStep(step) {
 
-  if (step === 3 && !photoPicker.files[0]) {
-    alert("Please choose a photo first.");
-    return;
-  }
+if (step === 3 && !photoPicker.files[0]) {
+alert("Please choose a photo first.");
+return;
+}
 
-  if (step === 4 && !musicPicker.files[0]) {
-    alert("Please choose music first.");
-    return;
-  }
+if (step === 4 && !musicPicker.files[0]) {
+alert("Please choose music first.");
+return;
+}
 
-  document.querySelectorAll("#gift-app .step").forEach(section => {
-    section.style.display = "none";
-    section.classList.remove("active");
-  });
+document.querySelectorAll("#gift-app .step").forEach(section => {
 
-  const selected = document.getElementById("step" + step);
+section.style.display = "none";
+section.classList.remove("active");
 
-  if (!selected) return;
+});
 
-  selected.style.display = "flex";
-  selected.classList.add("active");
+const selected = document.getElementById("step" + step);
 
-  if (step === 5) {
-    updateMessage();
-  }
+if (!selected) return;
+
+selected.style.display = "flex";
+selected.classList.add("active");
+
+if (step === 5) {
+updateMessage();
+}
+
 }
 
 window.nextStep = nextStep;
 
-
-// Back buttons for steps 2–4
+// =====================================
+// BACK BUTTONS
+// =====================================
 
 [2, 3, 4].forEach(step => {
 
-  const section = document.getElementById("step" + step);
+const section = document.getElementById("step" + step);
 
-  const back = document.createElement("button");
+if (!section) return;
 
-  back.textContent = "← Back";
+if (section.querySelector(".back-button")) return;
 
-  back.onclick = () => nextStep(step - 1);
+const back = document.createElement("button");
 
-  section.insertBefore(back, section.firstChild);
+back.textContent = "← Back";
+back.className = "back-button";
+
+back.onclick = () => nextStep(step - 1);
+
+section.insertBefore(back, section.firstChild);
 
 });
 
+// =====================================
+// PORTRAIT OPTIONS
+// =====================================
+
+const portraitStyleInput =
+document.getElementById("portraitStyle");
+
+const portraitTextInput =
+document.getElementById("portraitText");
+
+const portraitLanguagesBox =
+document.getElementById("portraitLanguages");
+
+function getPortraitLanguages() {
+
+if (!portraitLanguagesBox) return ["en"];
+
+return Array.from(
+portraitLanguagesBox.querySelectorAll(
+'input[type="checkbox"]:checked'
+)
+).map(input => input.value);
+
+}
+
+function getPortraitSettings() {
+
+return {
+
+style: portraitStyleInput?.value || "ascii",
+
+text: portraitTextInput?.value.trim() || "",
+
+languages: getPortraitLanguages()
+
+};
+
+}
 
 // =====================================
 // PHOTO SELECTION
@@ -145,35 +186,34 @@ window.nextStep = nextStep;
 
 photoPicker.addEventListener("change", function () {
 
-  const file = this.files[0];
+const file = this.files[0];
 
-  if (!file) return;
+if (!file) return;
 
-  document.getElementById("photoName").textContent = file.name;
+document.getElementById("photoName").textContent = file.name;
 
-  const preview = document.getElementById("previewPhoto");
+const preview = document.getElementById("previewPhoto");
 
-  preview.src = URL.createObjectURL(file);
-  preview.hidden = false;
+preview.src = URL.createObjectURL(file);
+preview.hidden = false;
 
-  const portraitPicker = document.getElementById("picker");
+const portraitPicker = document.getElementById("picker");
 
-  if (portraitPicker) {
+if (portraitPicker) {
 
-    const transfer = new DataTransfer();
+const transfer = new DataTransfer();
 
-    transfer.items.add(file);
+transfer.items.add(file);
 
-    portraitPicker.files = transfer.files;
+portraitPicker.files = transfer.files;
 
-    portraitPicker.dispatchEvent(
-      new Event("change", { bubbles: true })
-    );
+portraitPicker.dispatchEvent(
+  new Event("change", { bubbles: true })
+);
 
-  }
+}
 
 });
-
 
 // =====================================
 // MUSIC SELECTION
@@ -181,16 +221,15 @@ photoPicker.addEventListener("change", function () {
 
 musicPicker.addEventListener("change", function () {
 
-  const file = this.files[0];
+const file = this.files[0];
 
-  if (!file) return;
+if (!file) return;
 
-  document.getElementById("musicName").textContent = file.name;
+document.getElementById("musicName").textContent = file.name;
 
-  musicPreview.src = URL.createObjectURL(file);
+musicPreview.src = URL.createObjectURL(file);
 
 });
-
 
 // =====================================
 // MESSAGE PREVIEW
@@ -198,26 +237,25 @@ musicPicker.addEventListener("change", function () {
 
 function updateMessage() {
 
-  const name =
-    document.getElementById("recipient").value.trim();
+const name =
+document.getElementById("recipient").value.trim();
 
-  const message =
-    document.getElementById("giftMessage").value.trim();
+const message =
+document.getElementById("giftMessage").value.trim();
 
-  const special =
-    document.getElementById("specialMessage").value.trim();
+const special =
+document.getElementById("specialMessage").value.trim();
 
-  document.getElementById("previewName").textContent =
-    name || "Someone Special";
+document.getElementById("previewName").textContent =
+name || "Someone Special";
 
-  document.getElementById("previewMessage").textContent =
-    message || "You make every moment special!";
+document.getElementById("previewMessage").textContent =
+message || "You make every moment special!";
 
-  document.getElementById("previewSpecialMessage").textContent =
-    special || "You are truly special! ❤️";
+document.getElementById("previewSpecialMessage").textContent =
+special || "You are truly special! ❤️";
 
 }
-
 
 // =====================================
 // SUPABASE FILE UPLOAD
@@ -225,28 +263,27 @@ function updateMessage() {
 
 async function uploadGiftFile(file, folder) {
 
-  const extension = file.name.split(".").pop().toLowerCase();
+const extension = file.name.split(".").pop().toLowerCase();
 
-  const fileName =
-    currentUser.id + "/" +
-    folder + "_" +
-    crypto.randomUUID() + "." +
-    extension;
+const fileName =
+currentUser.id + "/" +
+folder + "_" +
+crypto.randomUUID() + "." +
+extension;
 
-  const { error } = await supabaseClient.storage
-    .from("gift-media")
-    .upload(fileName, file);
+const { error } = await supabaseClient.storage
+.from("gift-media")
+.upload(fileName, file);
 
-  if (error) throw error;
+if (error) throw error;
 
-  const { data } = supabaseClient.storage
-    .from("gift-media")
-    .getPublicUrl(fileName);
+const { data } = supabaseClient.storage
+.from("gift-media")
+.getPublicUrl(fileName);
 
-  return data.publicUrl;
+return data.publicUrl;
 
 }
-
 
 // =====================================
 // QR CODE LIBRARY
@@ -254,29 +291,28 @@ async function uploadGiftFile(file, folder) {
 
 function loadQRCodeLibrary() {
 
-  return new Promise((resolve, reject) => {
+return new Promise((resolve, reject) => {
 
-    if (window.QRCode) {
-      resolve();
-      return;
-    }
-
-    const script = document.createElement("script");
-
-    script.src =
-      "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
-
-    script.onload = resolve;
-
-    script.onerror = () =>
-      reject(new Error("QR library could not load."));
-
-    document.head.appendChild(script);
-
-  });
-
+if (window.QRCode) {
+  resolve();
+  return;
 }
 
+const script = document.createElement("script");
+
+script.src =
+  "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+
+script.onload = resolve;
+
+script.onerror = () =>
+  reject(new Error("QR library could not load."));
+
+document.head.appendChild(script);
+
+});
+
+}
 
 // =====================================
 // SAVE GIFT
@@ -284,90 +320,168 @@ function loadQRCodeLibrary() {
 
 saveButton.onclick = async () => {
 
-  try {
+try {
 
-    giftResult.textContent = "";
+giftResult.textContent = "";
 
-    if (!currentUser) {
-      giftResult.textContent = "Please login first.";
-      authBox.style.display = "block";
-      return;
-    }
+if (!currentUser) {
 
-    const recipient =
-      document.getElementById("recipient").value.trim();
+  giftResult.textContent = "Please login first.";
 
-    const message =
-      document.getElementById("giftMessage").value.trim();
+  authBox.style.display = "block";
 
-    const specialMessage =
-      document.getElementById("specialMessage").value.trim();
+  return;
 
-    const photo = photoPicker.files[0];
-    const music = musicPicker.files[0];
+}
 
-    if (!recipient || !message || !specialMessage ||
-        !photo || !music) {
+const recipient =
+  document.getElementById("recipient").value.trim();
 
-      giftResult.textContent =
-        "Please complete all fields and select photo and music.";
+const message =
+  document.getElementById("giftMessage").value.trim();
 
-      return;
-    }
+const specialMessage =
+  document.getElementById("specialMessage").value.trim();
 
-    saveButton.disabled = true;
-    saveButton.textContent = "Saving your gift...";
+const photo = photoPicker.files[0];
 
-    const photoUrl = await uploadGiftFile(photo, "photo");
+const music = musicPicker.files[0];
 
-    const musicUrl = await uploadGiftFile(music, "music");
+const portrait = getPortraitSettings();
 
-    const { data, error } = await supabaseClient
-      .from("gifts")
-      .insert({
-        recipient_name: recipient,
-        message: message,
-        special_message: specialMessage,
-        photo_url: photoUrl,
-        music_url: musicUrl,
-        created_by: currentUser.id
-      })
-      .select("gift_code")
-      .single();
+// Validate portrait style
 
-    if (error) throw error;
+const allowedStyles = [
+  "ascii",
+  "text",
+  "multilingual",
+  "mixed"
+];
 
-    const giftLink =
-      window.location.origin +
-      window.location.pathname +
-      "?gift=" + encodeURIComponent(data.gift_code);
+if (!allowedStyles.includes(portrait.style)) {
 
-    document.getElementById("giftLink").value = giftLink;
+  giftResult.textContent = "Invalid portrait style.";
 
-    await generateQR(giftLink);
+  return;
 
-    giftResult.textContent = "Gift saved successfully! 🎉";
+}
 
-    nextStep(6);
+if (
+  portrait.style === "text" ||
+  portrait.style === "multilingual" ||
+  portrait.style === "mixed"
+) {
 
-    saveButton.textContent = "Gift Saved ✅";
+  if (!portrait.text) {
 
-  } catch (error) {
+    giftResult.textContent =
+      "Please enter your portrait text.";
 
-    console.error(error);
-
-    giftResult.textContent = "Error: " + error.message;
-
-    saveButton.textContent = "Try Again";
-
-  } finally {
-
-    saveButton.disabled = false;
+    return;
 
   }
 
-};
+}
 
+if (
+  portrait.style === "multilingual" &&
+  portrait.languages.length === 0
+) {
+
+  giftResult.textContent =
+    "Please select at least one language.";
+
+  return;
+
+}
+
+if (
+  !recipient ||
+  !message ||
+  !specialMessage ||
+  !photo ||
+  !music
+) {
+
+  giftResult.textContent =
+    "Please complete all fields and select photo and music.";
+
+  return;
+
+}
+
+saveButton.disabled = true;
+
+saveButton.textContent = "Saving your gift...";
+
+const photoUrl =
+  await uploadGiftFile(photo, "photo");
+
+const musicUrl =
+  await uploadGiftFile(music, "music");
+
+// Save gift and portrait settings
+
+const { data, error } = await supabaseClient
+  .from("gifts")
+  .insert({
+
+    recipient_name: recipient,
+
+    message: message,
+
+    special_message: specialMessage,
+
+    photo_url: photoUrl,
+
+    music_url: musicUrl,
+
+    portrait_style: portrait.style,
+
+    portrait_text: portrait.text,
+
+    portrait_languages: portrait.languages,
+
+    created_by: currentUser.id
+
+  })
+  .select("gift_code")
+  .single();
+
+if (error) throw error;
+
+const giftLink =
+  window.location.origin +
+  window.location.pathname +
+  "?gift=" + encodeURIComponent(data.gift_code);
+
+document.getElementById("giftLink").value = giftLink;
+
+await generateQR(giftLink);
+
+giftResult.textContent =
+  "Gift saved successfully! 🎉";
+
+nextStep(6);
+
+saveButton.textContent = "Gift Saved ✅";
+
+} catch (error) {
+
+console.error(error);
+
+giftResult.textContent =
+  "Error: " + error.message;
+
+saveButton.textContent = "Try Again";
+
+} finally {
+
+saveButton.disabled = false;
+
+}
+
+};
 
 // =====================================
 // GENERATE QR CODE
@@ -375,21 +489,26 @@ saveButton.onclick = async () => {
 
 async function generateQR(link) {
 
-  const container = document.getElementById("qrContainer");
+const container =
+document.getElementById("qrContainer");
 
-  container.innerHTML = "";
+container.innerHTML = "";
 
-  await loadQRCodeLibrary();
+await loadQRCodeLibrary();
 
-  new QRCode(container, {
-    text: link,
-    width: 220,
-    height: 220,
-    correctLevel: QRCode.CorrectLevel.H
-  });
+new QRCode(container, {
+
+text: link,
+
+width: 220,
+
+height: 220,
+
+correctLevel: QRCode.CorrectLevel.H
+
+});
 
 }
-
 
 // =====================================
 // COPY GIFT LINK
@@ -397,24 +516,24 @@ async function generateQR(link) {
 
 document.getElementById("copyGiftLink").onclick = async () => {
 
-  const link = document.getElementById("giftLink").value;
+const link =
+document.getElementById("giftLink").value;
 
-  try {
+try {
 
-    await navigator.clipboard.writeText(link);
+await navigator.clipboard.writeText(link);
 
-    alert("Gift link copied! ✅");
+alert("Gift link copied! ✅");
 
-  } catch (error) {
+} catch (error) {
 
-    document.getElementById("giftLink").select();
+document.getElementById("giftLink").select();
 
-    alert("Please copy the selected link.");
+alert("Please copy the selected link.");
 
-  }
+}
 
 };
-
 
 // =====================================
 // DOWNLOAD QR
@@ -422,30 +541,34 @@ document.getElementById("copyGiftLink").onclick = async () => {
 
 document.getElementById("downloadQR").onclick = () => {
 
-  const container = document.getElementById("qrContainer");
+const container =
+document.getElementById("qrContainer");
 
-  const canvas = container.querySelector("canvas");
+const canvas = container.querySelector("canvas");
 
-  const img = container.querySelector("img");
+const img = container.querySelector("img");
 
-  const imageUrl = canvas
-    ? canvas.toDataURL("image/png")
-    : img?.src;
+const imageUrl = canvas
+? canvas.toDataURL("image/png")
+: img?.src;
 
-  if (!imageUrl) {
-    alert("QR code is not ready.");
-    return;
-  }
+if (!imageUrl) {
 
-  const link = document.createElement("a");
+alert("QR code is not ready.");
 
-  link.href = imageUrl;
-  link.download = "Special-Gift-QR.png";
+return;
 
-  link.click();
+}
+
+const link = document.createElement("a");
+
+link.href = imageUrl;
+
+link.download = "Special-Gift-QR.png";
+
+link.click();
 
 };
-
 
 // =====================================
 // SHARE GIFT
@@ -453,32 +576,38 @@ document.getElementById("downloadQR").onclick = () => {
 
 document.getElementById("shareGift").onclick = async () => {
 
-  const link = document.getElementById("giftLink").value;
+const link =
+document.getElementById("giftLink").value;
 
-  if (navigator.share) {
+if (navigator.share) {
 
-    try {
+try {
 
-      await navigator.share({
-        title: "A Special Gift 🎁",
-        text: "Someone has created a special surprise for you!",
-        url: link
-      });
+  await navigator.share({
 
-    } catch (error) {
-      console.log("Sharing cancelled.");
-    }
+    title: "A Special Gift 🎁",
 
-  } else {
+    text: "Someone has created a special surprise for you!",
 
-    await navigator.clipboard.writeText(link);
+    url: link
 
-    alert("Gift link copied!");
+  });
 
-  }
+} catch (error) {
+
+  console.log("Sharing cancelled.");
+
+}
+
+} else {
+
+await navigator.clipboard.writeText(link);
+
+alert("Gift link copied!");
+
+}
 
 };
-
 
 // =====================================
 // CREATE ANOTHER GIFT
@@ -486,33 +615,57 @@ document.getElementById("shareGift").onclick = async () => {
 
 function resetGift() {
 
-  if (!confirm("Create a new gift?")) return;
+if (!confirm("Create a new gift?")) return;
 
-  photoPicker.value = "";
-  musicPicker.value = "";
+photoPicker.value = "";
 
-  document.getElementById("recipient").value = "";
-  document.getElementById("giftMessage").value = "";
-  document.getElementById("specialMessage").value = "";
+musicPicker.value = "";
 
-  document.getElementById("photoName").textContent = "";
-  document.getElementById("musicName").textContent = "";
+document.getElementById("recipient").value = "";
 
-  document.getElementById("previewPhoto").hidden = true;
+document.getElementById("giftMessage").value = "";
 
-  musicPreview.removeAttribute("src");
-  musicPreview.load();
+document.getElementById("specialMessage").value = "";
 
-  document.getElementById("giftResult").textContent = "";
+document.getElementById("photoName").textContent = "";
 
-  document.getElementById("qrContainer").innerHTML = "";
+document.getElementById("musicName").textContent = "";
 
-  nextStep(1);
+document.getElementById("previewPhoto").hidden = true;
+
+musicPreview.removeAttribute("src");
+
+musicPreview.load();
+
+if (portraitStyleInput) {
+portraitStyleInput.value = "ascii";
+}
+
+if (portraitTextInput) {
+portraitTextInput.value = "";
+}
+
+if (portraitLanguagesBox) {
+
+portraitLanguagesBox
+  .querySelectorAll('input[type="checkbox"]')
+  .forEach(input => {
+
+    input.checked = input.value === "en";
+
+  });
+
+}
+
+document.getElementById("giftResult").textContent = "";
+
+document.getElementById("qrContainer").innerHTML = "";
+
+nextStep(1);
 
 }
 
 window.resetGift = resetGift;
-
 
 // =====================================
 // RECIPIENT GIFT EXPERIENCE
@@ -520,14 +673,201 @@ window.resetGift = resetGift;
 
 function showRecipientSection(id) {
 
-  document.querySelectorAll("#recipient-view > section").forEach(section => {
-    section.hidden = true;
-  });
+document.querySelectorAll(
+"#recipient-view > section"
+).forEach(section => {
 
-  document.getElementById(id).hidden = false;
+section.hidden = true;
+
+});
+
+const selected = document.getElementById(id);
+
+if (selected) {
+selected.hidden = false;
+}
 
 }
 
+// =====================================
+// MULTILINGUAL LANGUAGE NAMES
+// =====================================
+
+const languageNames = {
+
+en: "English",
+
+te: "తెలుగు",
+
+hi: "हिन्दी",
+
+es: "Español",
+
+fr: "Français",
+
+ja: "日本語",
+
+ko: "한국어",
+
+ar: "العربية",
+
+de: "Deutsch",
+
+it: "Italiano"
+
+};
+
+// =====================================
+// DISPLAY RECIPIENT PORTRAIT
+// =====================================
+
+function displayRecipientPortrait() {
+
+const gift = window.currentGift;
+
+if (!gift) return;
+
+const area =
+document.getElementById("recipientPortraitArea");
+
+const textArea =
+document.getElementById("recipientPortraitText");
+
+const portraitArea =
+document.getElementById("portrait-area");
+
+area.innerHTML = "";
+
+textArea.innerHTML = "";
+
+const style = gift.portrait_style || "ascii";
+
+const customText = gift.portrait_text || "";
+
+const languages = gift.portrait_languages || ["en"];
+
+// ASCII PHOTO
+
+if (style === "ascii" || style === "mixed") {
+
+if (portraitArea) {
+
+  portraitArea.hidden = false;
+
+  portraitArea.style.display = "block";
+
+}
+
+if (typeof window.loadAnimatedPortrait === "function") {
+
+  window.loadAnimatedPortrait(gift.photo_url);
+
+} else {
+
+  const image = document.createElement("img");
+
+  image.src = gift.photo_url;
+
+  image.alt = "Animated gift portrait";
+
+  image.style.cssText = `
+    width:100%;
+    max-width:500px;
+    border-radius:15px;
+  `;
+
+  area.appendChild(image);
+
+}
+
+} else {
+
+if (portraitArea) {
+
+  portraitArea.hidden = true;
+
+  portraitArea.style.display = "none";
+
+}
+
+}
+
+// CUSTOM TEXT
+
+if (style === "text" || style === "mixed") {
+
+const heading = document.createElement("h2");
+
+heading.textContent = "Your Special Text ✨";
+
+const paragraph = document.createElement("p");
+
+paragraph.textContent = customText;
+
+paragraph.style.cssText = `
+  font-size:clamp(24px,5vw,42px);
+  font-weight:bold;
+  text-align:center;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  padding:20px;
+  line-height:1.5;
+`;
+
+textArea.appendChild(heading);
+
+textArea.appendChild(paragraph);
+
+}
+
+// MULTILINGUAL DISPLAY
+
+if (style === "multilingual") {
+
+const heading = document.createElement("h2");
+
+heading.textContent = "A Message Across Languages 🌍";
+
+textArea.appendChild(heading);
+
+languages.forEach(language => {
+
+  const card = document.createElement("div");
+
+  card.style.cssText = `
+    padding:15px;
+    margin:12px auto;
+    max-width:500px;
+    border-radius:12px;
+    background:rgba(255,255,255,0.08);
+    text-align:center;
+  `;
+
+  const languageTitle = document.createElement("h3");
+
+  languageTitle.textContent =
+    languageNames[language] || language;
+
+  const message = document.createElement("p");
+
+  message.textContent = customText;
+
+  message.style.cssText = `
+    font-size:25px;
+    overflow-wrap:anywhere;
+  `;
+
+  card.appendChild(languageTitle);
+
+  card.appendChild(message);
+
+  textArea.appendChild(card);
+
+});
+
+}
+
+}
 
 // =====================================
 // LOAD GIFT FROM LINK
@@ -535,59 +875,66 @@ function showRecipientSection(id) {
 
 async function loadRecipientGift() {
 
-  const params = new URLSearchParams(window.location.search);
+const params =
+new URLSearchParams(window.location.search);
 
-  const giftCode = params.get("gift");
+const giftCode = params.get("gift");
 
-  if (!giftCode) return;
+if (!giftCode) return;
 
-  document.getElementById("gift-app").hidden = true;
+document.getElementById("gift-app").hidden = true;
 
-  document.getElementById("gift-app").style.display = "none";
+document.getElementById("gift-app").style.display = "none";
 
-  document.getElementById("portrait-area").hidden = true;
+document.getElementById("portrait-area").hidden = true;
 
-  document.getElementById("recipient-view").hidden = false;
+document.getElementById("recipient-view").hidden = false;
 
-  authBox.style.display = "none";
+authBox.style.display = "none";
+
 const { data, error } = await supabaseClient
-  .rpc("get_gift_by_code", {
-    p_gift_code: giftCode
-  })
-  .maybeSingle();
+.rpc("get_gift_by_code_v2", {
 
-  if (error || !data) {
+  p_gift_code: giftCode
 
-    showRecipientSection("recipient-welcome");
+})
+.maybeSingle();
 
-    document.querySelector("#recipient-welcome p").textContent =
-      "Sorry, this gift could not be found.";
+if (error || !data) {
 
-    document.getElementById("openSurprise").hidden = true;
+showRecipientSection("recipient-welcome");
 
-    console.error(error);
+document.querySelector(
+  "#recipient-welcome p"
+).textContent =
+  "Sorry, this gift could not be found.";
 
-    return;
-  }
+document.getElementById("openSurprise").hidden = true;
 
-  window.currentGift = data;
+console.error(error);
 
-  document.getElementById("recipientName").textContent =
-    data.recipient_name;
-
-  document.getElementById("recipientText").textContent =
-    data.message;
-
-  document.getElementById("recipientSpecialText").textContent =
-    data.special_message;
-
-  document.getElementById("recipientAudio").src =
-    data.music_url;
-
-  document.getElementById("openSurprise").onclick = startRecipientGift;
+return;
 
 }
 
+window.currentGift = data;
+
+document.getElementById("recipientName").textContent =
+data.recipient_name;
+
+document.getElementById("recipientText").textContent =
+data.message;
+
+document.getElementById("recipientSpecialText").textContent =
+data.special_message;
+
+document.getElementById("recipientAudio").src =
+data.music_url;
+
+document.getElementById("openSurprise").onclick =
+startRecipientGift;
+
+}
 
 // =====================================
 // START RECIPIENT EXPERIENCE
@@ -595,34 +942,40 @@ const { data, error } = await supabaseClient
 
 function startRecipientGift() {
 
-  const audio = document.getElementById("recipientAudio");
+const audio =
+document.getElementById("recipientAudio");
 
-  showRecipientSection("recipient-music");
+showRecipientSection("recipient-music");
 
-  audio.play().catch(() => {
-    alert("Tap the play button to start the music.");
-  });
+audio.play().catch(() => {
 
-  let continueButton = document.getElementById("continueMusic");
+alert("Tap the play button to start the music.");
 
-  if (!continueButton) {
+});
 
-    continueButton = document.createElement("button");
+let continueButton =
+document.getElementById("continueMusic");
 
-    continueButton.id = "continueMusic";
-    continueButton.textContent = "Continue →";
+if (!continueButton) {
 
-    document.getElementById("recipient-music")
-      .appendChild(continueButton);
+continueButton = document.createElement("button");
 
-  }
+continueButton.id = "continueMusic";
 
-  continueButton.onclick = () => {
-    showRecipientSection("recipient-message");
-  };
+continueButton.textContent = "Continue →";
+
+document.getElementById("recipient-music")
+  .appendChild(continueButton);
 
 }
 
+continueButton.onclick = () => {
+
+showRecipientSection("recipient-message");
+
+};
+
+}
 
 // =====================================
 // FIRST MESSAGE → SPECIAL MESSAGE
@@ -630,42 +983,34 @@ function startRecipientGift() {
 
 document.getElementById("showSpecialMessage").onclick = () => {
 
-  showRecipientSection("recipient-special");
+showRecipientSection("recipient-special");
 
 };
 
-
 // =====================================
-// SPECIAL MESSAGE → PHOTO
+// SPECIAL MESSAGE → PORTRAIT
 // =====================================
 
 document.getElementById("showPortrait").onclick = () => {
 
-  showRecipientSection("recipient-portrait");
+showRecipientSection("recipient-portrait");
 
-  const area = document.getElementById("recipientPortraitArea");
-
-  area.innerHTML = `
-    <img
-      src="${window.currentGift.photo_url}"
-      alt="Special gift portrait"
-      style="width:100%;max-width:500px;border-radius:15px;"
-    >
-  `;
+displayRecipientPortrait();
 
 };
-
 
 // =====================================
 // INITIALIZE
 // =====================================
 
-if (new URLSearchParams(window.location.search).has("gift")) {
+if (
+new URLSearchParams(window.location.search).has("gift")
+) {
 
-  loadRecipientGift();
+loadRecipientGift();
 
 } else {
 
-  nextStep(1);
+nextStep(1);
 
 }
