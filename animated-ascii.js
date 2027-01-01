@@ -983,7 +983,6 @@
 
   img.src = src;
   }
-  }
 
   const welcome = document.getElementById("welcome");
   const toast = document.getElementById("toast");
