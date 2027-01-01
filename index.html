@@ -1,337 +1,154 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
+<!DOCTYPE html><html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Make a Special Gift 🎁</title>
-
+  <meta name="theme-color" content="#10091e">
+  <title>Create a Special Gift 🎁</title>
   <link rel="stylesheet" href="style.css">
-</head>
+</head><body>  <main id="gift-app"><section class="step active" id="step1">
+  <div class="gift-icon">🎁</div>
+  <h1>Create a Special Gift</h1>
+  <p>Make a beautiful surprise for someone special.</p>
+  <button onclick="nextStep(2)">Create Your Gift →</button>
+</section>
 
-<body>
+<section class="step" id="step2">
+  <h1>Choose a Photo 📸</h1>
+  <p>Select a photo for your animated ASCII portrait.</p>
 
-  <!-- CREATOR GIFT APP -->
+  <label class="upload">
+    Choose Your Photo
+    <input type="file" id="photoPicker" accept="image/*">
+  </label>
 
-  <main id="gift-app">
+  <p id="photoName"></p>
+  <img id="previewPhoto" alt="Selected photo" hidden
+    style="max-width:100%;max-height:200px;border-radius:15px;">
 
-    <!-- STEP 1: WELCOME -->
+  <button onclick="nextStep(3)">Next →</button>
+</section>
 
-    <section class="step active" id="step1">
+<section class="step" id="step3">
+  <h1>Choose Your Music 🎵</h1>
+  <p>Select music for your surprise.</p>
 
-      <div class="gift-icon">🎁</div>
+  <label class="upload">
+    Choose Music
+    <input type="file" id="musicPicker" accept="audio/*">
+  </label>
 
-      <h1>Create a Special Gift</h1>
+  <p id="musicName"></p>
+  <audio id="musicPreview" controls></audio>
 
-      <p>Make something beautiful for someone special.</p>
+  <button onclick="nextStep(4)">Next →</button>
+</section>
 
-      <button onclick="nextStep(2)">
-        Create Your Gift →
-      </button>
+<section class="step" id="step4">
+  <h1>Write Your Message 💌</h1>
+  <p>Make your gift personal.</p>
 
-    </section>
+  <input id="recipient" placeholder="Recipient's name">
 
+  <textarea id="giftMessage"
+    placeholder="Write your first message..."></textarea>
 
-    <!-- STEP 2: PHOTO -->
+  <textarea id="specialMessage"
+    placeholder="Write your special surprise message..."></textarea>
 
-    <section class="step" id="step2">
+  <button onclick="nextStep(5)">Preview Gift →</button>
+</section>
 
-      <h1>Choose a Photo 📸</h1>
+<section class="step" id="step5">
+  <div class="gift-icon">💝</div>
+  <h1>Your Gift Preview</h1>
 
-      <p>Select a photo for your animated portrait.</p>
+  <h2 id="previewName"></h2>
+  <p id="previewMessage"></p>
+  <p id="previewSpecialMessage"></p>
 
-      <label class="upload">
-        Choose Your Photo
+  <button onclick="nextStep(2)">📸 Edit Photo</button>
+  <button onclick="nextStep(3)">🎵 Edit Music</button>
+  <button onclick="nextStep(4)">💌 Edit Messages</button>
 
-        <input
-          type="file"
-          id="photoPicker"
-          accept="image/*"
-        >
-      </label>
+  <button id="testGiftButton" onclick="testGiftPreview()">
+    🎁 Test Your Surprise
+  </button>
 
-      <p id="photoName"></p>
+  <button id="saveGiftButton">
+    Save Gift & Create Link
+  </button>
 
-      <img
-        id="previewPhoto"
-        alt="Selected gift photo"
-        hidden
-        style="max-width:100%;max-height:200px;border-radius:15px;"
-      >
+  <button onclick="resetGift()">Create Another Gift</button>
 
-      <button onclick="nextStep(3)">
-        Next →
-      </button>
+  <p id="giftResult"></p>
+</section>
 
-    </section>
+<section class="step" id="step6">
+  <div class="gift-icon">🎉</div>
+  <h1>Your Gift Is Saved!</h1>
+  <p>Share your surprise using the QR code.</p>
 
-
-    <!-- STEP 3: MUSIC -->
-
-    <section class="step" id="step3">
-
-      <h1>Choose Your Music 🎵</h1>
-
-      <p>Select a song from your device.</p>
-
-      <label class="upload">
-        Choose Music
-
-        <input
-          type="file"
-          id="musicPicker"
-          accept="audio/*"
-        >
-      </label>
-
-      <p id="musicName"></p>
-
-      <audio id="musicPreview" controls></audio>
-
-      <button onclick="nextStep(4)">
-        Next →
-      </button>
-
-    </section>
-
-
-    <!-- STEP 4: MESSAGE -->
-
-    <section class="step" id="step4">
-
-      <h1>Write Your Message 💌</h1>
-
-      <p>Add a personal message to your gift.</p>
-
-      <input
-        id="recipient"
-        placeholder="Recipient's name"
-      >
-
-      <textarea
-        id="giftMessage"
-        placeholder="Write your first message..."
-      ></textarea>
-
-      <textarea
-        id="specialMessage"
-        placeholder="Write your special surprise message..."
-      ></textarea>
-
-      <button onclick="nextStep(5)">
-        Preview Gift →
-      </button>
-
-    </section>
-
-
-    <!-- STEP 5: CREATOR PREVIEW -->
-
-    <section class="step" id="step5">
-
-      <h1>Your Gift Preview ✨</h1>
-
-      <h2 id="previewName"></h2>
-
-      <p id="previewMessage"></p>
-
-      <p id="previewSpecialMessage"></p>
-
-      <button onclick="nextStep(2)">
-        Edit Photo
-      </button>
-
-      <button onclick="nextStep(3)">
-        Edit Music
-      </button>
-
-      <button onclick="nextStep(4)">
-        Edit Messages
-      </button>
-
-      <button id="saveGiftButton">
-        Save Gift & Create Link 🎁
-      </button>
-
-      <button onclick="resetGift()">
-        Create Another Gift
-      </button>
-
-      <p id="giftResult"></p>
-
-    </section>
-
-
-    <!-- STEP 6: QR CODE -->
-
-    <section class="step" id="step6">
-
-      <h1>Your Gift Is Saved! 🎉</h1>
-
-      <p>Share this special surprise using the QR code.</p>
-
-      <div id="qrContainer">
-
-        <p id="qrLoading">
-          Your QR code will appear here.
-        </p>
-
-      </div>
-
-      <input
-        id="giftLink"
-        readonly
-        placeholder="Your gift link"
-      >
-
-      <button id="copyGiftLink">
-        Copy Gift Link
-      </button>
-
-      <button id="downloadQR">
-        Download QR Code
-      </button>
-
-      <button id="shareGift">
-        Share Gift
-      </button>
-
-      <button onclick="nextStep(5)">
-        ← Back to Preview
-      </button>
-
-    </section>
-
-  </main>
-
-
-  <!-- RECIPIENT GIFT EXPERIENCE -->
-
-  <main id="recipient-view" hidden>
-
-    <section id="recipient-welcome">
-
-      <div class="gift-icon">🎁</div>
-
-      <h1>A Special Surprise For You</h1>
-
-      <p>Someone has created something special for you.</p>
-
-      <button id="openSurprise">
-        Open Your Surprise ❤️
-      </button>
-
-    </section>
-
-
-    <!-- MUSIC -->
-
-    <section id="recipient-music" hidden>
-
-      <h1>A Song For You 🎵</h1>
-
-      <audio id="recipientAudio" controls></audio>
-
-      <p>Enjoy this special song.</p>
-
-    </section>
-
-
-    <!-- FIRST MESSAGE -->
-
-    <section id="recipient-message" hidden>
-
-      <h1>A Message For You 💌</h1>
-
-      <h2 id="recipientName"></h2>
-
-      <p id="recipientText"></p>
-
-      <button id="showSpecialMessage">
-        Read Your Special Message →
-      </button>
-
-    </section>
-
-
-    <!-- SPECIAL MESSAGE -->
-
-    <section id="recipient-special" hidden>
-
-      <h1>One More Thing... ❤️</h1>
-
-      <p id="recipientSpecialText"></p>
-
-      <button id="showPortrait">
-        Reveal Your Surprise ✨
-      </button>
-
-    </section>
-
-
-    <!-- ANIMATED PORTRAIT -->
-
-    <section id="recipient-portrait" hidden>
-
-      <h1>A Memory Made For You</h1>
-
-      <div id="recipientPortraitArea">
-
-        <canvas id="recipientPortraitCanvas"></canvas>
-
-      </div>
-
-    </section>
-
-  </main>
-
-
-  <!-- EXISTING PORTRAIT ANIMATION -->
-
-  <div id="portrait-area" hidden>
-
-    <canvas id="portrait"></canvas>
-
-    <div id="welcome" hidden>
-
-      <h1>Animated ASCII Portrait</h1>
-
-      <p>Choose a photo to create your portrait.</p>
-
-      <label class="button">
-
-        Choose a photo
-
-        <input
-          id="picker"
-          type="file"
-          accept="image/*"
-          hidden
-        >
-
-      </label>
-
-    </div>
-
-    <div id="toast" hidden></div>
-
+  <div id="qrContainer">
+    <p id="qrLoading">Your QR code will appear here.</p>
   </div>
 
+  <input id="giftLink" readonly placeholder="Your gift link">
 
-  <!-- EXISTING SCRIPTS -->
+  <button id="copyGiftLink">Copy Gift Link</button>
+  <button id="downloadQR">Download QR Code</button>
+  <button id="shareGift">Share Gift</button>
+  <button onclick="nextStep(5)">← Back to Preview</button>
+</section>
 
-  <script src="portrait.js"></script>
+  </main>  <main id="recipient-view" hidden><section id="recipient-welcome">
+  <div class="gift-icon">🎁</div>
+  <h1>A Special Surprise For You</h1>
+  <p>Someone has created something special for you.</p>
+  <button id="openSurprise">Open Your Surprise ❤️</button>
+</section>
 
-  <script src="my-portrait.js" onerror="this.remove()"></script>
+<section id="recipient-music" hidden>
+  <div class="gift-icon">🎵</div>
+  <h1>A Song For You</h1>
+  <audio id="recipientAudio" controls></audio>
+  <p>Enjoy this special song.</p>
+  <button id="continueMusic">Continue →</button>
+</section>
 
-  <script src="animated-ascii.js"></script>
+<section id="recipient-message" hidden>
+  <div class="gift-icon">💌</div>
+  <h1>A Message For You</h1>
+  <h2 id="recipientName"></h2>
+  <p id="recipientText"></p>
+  <button id="showSpecialMessage">Read Your Special Message →</button>
+</section>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<section id="recipient-special" hidden>
+  <div class="gift-icon">❤️</div>
+  <h1>One More Thing...</h1>
+  <p id="recipientSpecialText"></p>
+  <button id="showPortrait">Reveal Your Surprise ✨</button>
+</section>
 
-  <script src="supabase.js"></script>
+<section id="recipient-portrait" hidden>
+  <div class="gift-icon">✨</div>
+  <h1>A Memory Made For You</h1>
+  <p>Your special animated portrait</p>
 
-  <script src="gift.js"></script>
+  <div id="recipientPortraitArea"></div>
+</section>
 
-</body>
+  </main>  <div id="portrait-area" hidden>
+    <canvas id="portrait"></canvas><div id="welcome" hidden>
+  <h1>Animated ASCII Portrait</h1>
+  <p>Choose a photo to create your portrait.</p>
+
+  <label class="button">
+    Choose a photo
+    <input id="picker" type="file" accept="image/*" hidden>
+  </label>
+</div>
+
+<div id="toast" hidden></div>
+
+  </div>  <script src="portrait.js"></script>  <script src="my-portrait.js" onerror="this.remove()"></script>  <script src="animated-ascii.js"></script>  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>  <script src="supabase.js"></script>  <script src="gift.js"></script></body>
 </html>
