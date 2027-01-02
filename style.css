@@ -113,3 +113,22 @@ background-size: 55px 55px, 90px 90px; animation: starMove 35s linear infinite; 
 .photo-preview img { height: 90px; }
 .navigation button { padding: 12px 8px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+/* Fix input and textarea width */
+* {
+  box-sizing: border-box;
+}
+
+input,
+textarea,
+select {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.step input,
+.step textarea {
+  display: block;
+  margin-left: 0;
+  margin-right: 0;
+}
