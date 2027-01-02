@@ -455,8 +455,10 @@
   // ============================================
 // SAVE GIFT
 // ============================================
-
 async function saveGift() {
+  console.log("SAVE BUTTON CLICKED");
+  alert("Save button is working!");
+
   if (!validateGift()) return;
 
   const loggedIn = await ensureLoggedIn();
