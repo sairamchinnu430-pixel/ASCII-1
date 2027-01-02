@@ -1,144 +1,683 @@
+/* =================================
+   SURPRISE GIFT - MAIN DESIGN
+================================= */
+
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body {
-  min-height: 100%;
-  font-family: Arial, sans-serif;
-  background: #080811;
-  color: pink;
+:root {
+  --purple: #a855f7;
+  --pink: #ec4899;
+  --blue: #38bdf8;
+  --background: #090817;
+  --card: rgba(30, 22, 55, 0.88);
+  --text: #ffffff;
 }
 
 body {
+  min-height: 100vh;
+  font-family: Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 15% 20%, #32165c 0, transparent 35%),
+    radial-gradient(circle at 85% 80%, #142d59 0, transparent 35%),
+    #090817;
   overflow-x: hidden;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* =================================
+   CREATOR HEADER
+================================= */
+
+.app-header {
+  text-align: center;
+  padding: 35px 15px 25px;
+}
+
+.app-header h1 {
+  font-size: clamp(25px, 5vw, 38px);
+  background: linear-gradient(90deg, #f0abfc, #60a5fa, #f9a8d4);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  margin-bottom: 12px;
+}
+
+.app-header p {
+  color: #c4b5fd;
+  font-size: 14px;
+}
+
+/* =================================
+   MAIN APP
+================================= */
+
 #gift-app {
+  width: 100%;
   min-height: 100vh;
-  padding: 30px 18px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  padding-bottom: 40px;
 }
 
 .step {
-  width: 100%;
-  max-width: 500px;
-  min-height: 450px;
-  padding: 35px 25px;
-  border: 1px solid #39304e;
-  border-radius: 22px;
-  background: linear-gradient(145deg, #191329, #10101c);
-  display: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  text-align: center;
-}
+  width: min(92%, 600px);
+  margin: 20px auto;
+  padding: 28px 22px;
 
-.step h1 {
-  font-size: 32px;
-  color: #ff8fc7;
+  background: var(--card);
+  border: 1px solid rgba(192, 132, 252, 0.3);
+
+  border-radius: 22px;
+
+  box-shadow:
+    0 15px 50px rgba(0, 0, 0, 0.35),
+    0 0 25px rgba(168, 85, 247, 0.08);
+
+  backdrop-filter: blur(15px);
+
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .step h2 {
-  font-size: 25px;
-  color: #ff9bce;
+  font-size: 24px;
+  color: #f5d0fe;
+}
+
+.step h3 {
+  color: #c4b5fd;
+  font-size: 17px;
 }
 
 .step p {
-  color: #c7bfd5;
+  color: #cbd5e1;
   line-height: 1.6;
 }
 
-.step input,
-.step textarea {
+/* =================================
+   INPUTS
+================================= */
+
+input[type="text"],
+textarea,
+select {
   width: 100%;
-  padding: 14px;
-  border: 1px solid #514366;
-  border-radius: 10px;
-  background: #0d0b16;
+  padding: 15px;
+
+  border: 1px solid #67458d;
+  border-radius: 12px;
+
+  background: #17112a;
   color: white;
-  font-size: 16px;
+
+  outline: none;
+  font-size: 15px;
 }
 
-.step textarea {
-  min-height: 120px;
+textarea {
+  min-height: 110px;
   resize: vertical;
 }
 
-.step button,
-.step .button {
-  padding: 13px 25px;
-  border: none;
-  border-radius: 30px;
-  background: linear-gradient(90deg, #ff5ca8, #a66cff);
-  color: white;
-  font-size: 16px;
-  cursor: pointer;
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: #d946ef;
+  box-shadow: 0 0 12px rgba(217, 70, 239, 0.25);
 }
 
-.step button:hover,
-.step .button:hover {
-  opacity: 0.85;
+input::placeholder,
+textarea::placeholder {
+  color: #9385aa;
 }
+
+select option {
+  background: #17112a;
+  color: white;
+}
+
+/* =================================
+   BUTTONS
+================================= */
+
+button,
+.file-button {
+  border: none;
+  border-radius: 12px;
+
+  padding: 14px 19px;
+
+  background: linear-gradient(
+    110deg,
+    #9333ea,
+    #db2777
+  );
+
+  color: white;
+
+  font-size: 15px;
+  font-weight: bold;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    filter 0.25s ease;
+
+  text-align: center;
+}
+
+button:hover,
+.file-button:hover {
+  transform: translateY(-3px);
+
+  box-shadow:
+    0 8px 25px rgba(217, 70, 239, 0.3);
+
+  filter: brightness(1.15);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.file-button {
+  display: inline-block;
+
+  background: linear-gradient(
+    110deg,
+    #0891b2,
+    #6366f1
+  );
+
+  border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* =================================
+   NAVIGATION
+================================= */
+
+.navigation {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.navigation button {
+  flex: 1;
+  min-width: 110px;
+}
+
+.navigation button:first-child {
+  background: #334155;
+}
+
+/* =================================
+   MULTIPLE PHOTO PREVIEW
+================================= */
+
+.photo-preview {
+  display: grid;
+
+  grid-template-columns:
+    repeat(auto-fill, minmax(90px, 1fr));
+
+  gap: 12px;
+
+  margin-top: 10px;
+}
+
+.photo-preview img {
+  width: 100%;
+  height: 110px;
+
+  object-fit: cover;
+
+  border-radius: 12px;
+
+  border: 2px solid #a855f7;
+
+  transition: transform 0.25s ease;
+}
+
+.photo-preview img:hover {
+  transform: scale(1.05);
+}
+
+#specialPhotoPreview {
+  min-height: 20px;
+}
+
+#specialPhotoPreview img {
+  width: 130px;
+  height: 130px;
+
+  object-fit: cover;
+
+  border-radius: 16px;
+
+  border: 3px solid #facc15;
+
+  box-shadow: 0 0 20px rgba(250, 204, 21, 0.3);
+}
+
+/* =================================
+   LANGUAGE OPTIONS
+================================= */
+
+#portraitLanguages {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+
+  padding: 15px;
+
+  background: rgba(15, 10, 35, 0.7);
+
+  border-radius: 14px;
+}
+
+#portraitLanguages label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #e9d5ff;
+  font-size: 14px;
+}
+
+#portraitLanguages input {
+  accent-color: #d946ef;
+
+  width: 17px;
+  height: 17px;
+}
+
+/* =================================
+   FINAL CREATOR PAGE
+================================= */
+
+.final-step {
+  text-align: center;
+}
+
+.final-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+#testGiftButton {
+  grid-column: 1 / -1;
+
+  background: linear-gradient(
+    110deg,
+    #db2777,
+    #9333ea,
+    #2563eb
+  );
+
+  padding: 18px;
+  font-size: 17px;
+}
+
+#saveGiftButton {
+  background: linear-gradient(
+    110deg,
+    #059669,
+    #0d9488
+  );
+}
+
+#createLinkButton {
+  background: linear-gradient(
+    110deg,
+    #2563eb,
+    #7c3aed
+  );
+}
+
+/* =================================
+   GIFT RESULT
+================================= */
+
+#giftResult {
+  margin-top: 20px;
+  padding: 20px;
+
+  border-radius: 16px;
+
+  background: rgba(15, 23, 42, 0.85);
+
+  border: 1px solid #8b5cf6;
+}
+
+#giftLink {
+  margin: 15px 0;
+}
+
+#giftQR {
+  display: flex;
+  justify-content: center;
+  margin: 20px;
+}
+
+#giftQR img,
+#giftQR canvas {
+  max-width: 220px;
+
+  padding: 10px;
+
+  background: white;
+
+  border-radius: 12px;
+}
+
+/* =================================
+   RECIPIENT EXPERIENCE
+================================= */
+
+#recipient-view {
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+#recipient-view > section {
+  min-height: 100vh;
+
+  padding: 35px 20px;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  position: relative;
+}
+
+/* =================================
+   SPACE WELCOME SCREEN
+================================= */
+
+#recipient-welcome {
+  background:
+    radial-gradient(circle at 50% 40%, #54217c 0%, transparent 35%),
+    radial-gradient(circle at 20% 80%, #172b65 0%, transparent 40%),
+    linear-gradient(145deg, #08051b, #160b30, #08051b);
+}
+
+.space-background {
+  position: absolute;
+  inset: 0;
+
+  background-image:
+    radial-gradient(white 1px, transparent 1px),
+    radial-gradient(#c084fc 1px, transparent 1px);
+
+  background-size: 55px 55px, 90px 90px;
+
+  animation: starMove 35s linear infinite;
+
+  opacity: 0.55;
+
+  pointer-events: none;
+}
+
+@keyframes starMove {
+  from {
+    background-position: 0 0, 20px 20px;
+  }
+
+  to {
+    background-position: 500px 700px, -300px 500px;
+  }
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+
+  max-width: 550px;
+  width: 100%;
+}
+
+.gift-icon {
+  font-size: 90px;
+
+  animation: giftFloat 3s ease-in-out infinite;
+
+  filter: drop-shadow(0 0 25px #d946ef);
+
+  margin-bottom: 25px;
+}
+
+@keyframes giftFloat {
+  0%, 100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+
+  50% {
+    transform: translateY(-18px) rotate(5deg);
+  }
+}
+
+.welcome-content h1 {
+  font-size: clamp(28px, 6vw, 45px);
+
+  background: linear-gradient(
+    90deg,
+    #f0abfc,
+    #93c5fd,
+    #f9a8d4
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+
+  color: transparent;
+
+  margin-bottom: 18px;
+}
+
+.welcome-content p {
+  color: #ddd6fe;
+  line-height: 1.7;
+  margin-bottom: 30px;
+}
+
+#openSurprise {
+  padding: 17px 30px;
+
+  font-size: 17px;
+
+  background: linear-gradient(
+    100deg,
+    #ec4899,
+    #9333ea,
+    #2563eb
+  );
+
+  box-shadow: 0 0 30px rgba(217, 70, 239, 0.35);
+}
+
+/* =================================
+   RECIPIENT MESSAGE SCREENS
+================================= */
+
+#recipient-music {
+  background:
+    radial-gradient(circle, #372064, #0b1028);
+}
+
+#recipient-message {
+  background:
+    radial-gradient(circle at top, #56215f, #0b1028);
+}
+
+#recipient-special {
+  background:
+    radial-gradient(circle at center, #49205e, #080817);
+}
+
+#recipient-music h2,
+#recipient-message h2,
+#recipient-special h2,
+#recipient-portrait h2 {
+  color: #f5d0fe;
+  margin-bottom: 25px;
+  font-size: clamp(24px, 5vw, 35px);
+}
+
+#recipient-message p,
+#recipient-special p {
+  max-width: 600px;
+
+  color: #f1e8ff;
+
+  font-size: 18px;
+  line-height: 1.9;
+
+  white-space: pre-wrap;
+
+  margin-bottom: 30px;
+}
+
+#recipientAudio {
+  width: min(100%, 400px);
+  margin-bottom: 25px;
+}
+
+/* =================================
+   PORTRAIT SCREEN
+================================= */
+
+#recipient-portrait {
+  background:
+    radial-gradient(circle at 50% 45%, #35205b, transparent 50%),
+    linear-gradient(145deg, #050617, #170b31, #050617);
+}
+
+#recipientPortraitArea {
+  width: 100%;
+  max-width: 900px;
+
+  min-height: 200px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#recipientPortraitText {
+  margin-top: 20px;
+
+  color: #f5d0fe;
+
+  font-size: 20px;
+  line-height: 1.8;
+}
+
+/* =================================
+   ANIMATION CANVAS
+================================= */
 
 #portrait-area {
-  display: none;
-  min-height: 100vh;
+  position: fixed;
+  inset: 0;
+
+  z-index: 1000;
+
+  background: #050510;
+
+  overflow: hidden;
 }
 
 #portrait {
-  position: fixed;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
 }
 
-#welcome {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  text-align: center;
-  color: white;
-}
-
-#welcome[hidden],
-#toast[hidden] {
-  display: none;
-}
+/* =================================
+   TOAST
+================================= */
 
 #toast {
   position: fixed;
+
+  bottom: 25px;
   left: 50%;
-  bottom: 24px;
+
   transform: translateX(-50%);
-  max-width: 90%;
-  padding: 12px 18px;
-  border-radius: 10px;
-  background: #222;
+
+  padding: 13px 20px;
+
+  background: #312047;
+
+  border: 1px solid #c084fc;
+
+  border-radius: 12px;
+
   color: white;
-  z-index: 10;
+
+  z-index: 2000;
 }
 
-#musicPreview {
-  width: 100%;
-}
+/* =================================
+   MOBILE RESPONSIVE
+================================= */
 
 @media (max-width: 480px) {
+
   .step {
-    min-height: 400px;
-    padding: 25px 18px;
+    padding: 22px 16px;
   }
 
-  .step h1 {
-    font-size: 27px;
+  .final-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  #testGiftButton {
+    grid-column: auto;
+  }
+
+  #portraitLanguages {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .photo-preview {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .photo-preview img {
+    height: 90px;
+  }
+
+  .navigation button {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
