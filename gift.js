@@ -404,32 +404,50 @@
   // ==========================================
 
   async function uploadGiftFile(file, folder) {
-    const client = getSupabase();
+  const client = getSupabase();
 
-    const safeName = file.name.replace(
-      /[^a-zA-Z0-9._-]/g,
-      "_"
-    );
-
-    const filePath =
-      folder + "/" +
-      currentUser.id + "/" +
-      Date.now() + "_" +
-      Math.random().toString(36).slice(2) +
-      "_" + safeName;
-
-    const { error } = await client.storage
-      .from("gift-media")
-      .upload(filePath, file);
-
-    if (error) throw error;
-
-    const { data } = client.storage
-      .from("gift-media")
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+  if (!file) {
+    throw new Error("No file selected.");
   }
+
+  if (!currentUser) {
+    throw new Error("Please log in again.");
+  }
+
+  const safeName = file.name.replace(
+    /[^a-zA-Z0-9._-]/g,
+    "_"
+  );
+
+  const filePath =
+    folder + "/" +
+    currentUser.id + "/" +
+    Date.now() + "_" +
+    Math.random().toString(36).slice(2) + "_" +
+    safeName;
+
+  const { data, error } = await client.storage
+    .from("gift-media")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type || "application/octet-stream"
+    });
+
+  if (error) {
+    throw new Error("Upload failed: " + error.message);
+  }
+
+  const { data: publicData } = client.storage
+    .from("gift-media")
+    .getPublicUrl(data.path);
+
+  if (!publicData || !publicData.publicUrl) {
+    throw new Error("Could not generate photo URL.");
+  }
+
+  return publicData.publicUrl;
+}
 
   // ==========================================
   // END OF PART 1
