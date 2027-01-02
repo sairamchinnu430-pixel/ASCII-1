@@ -459,11 +459,23 @@ async function saveGift() {
   console.log("SAVE BUTTON CLICKED");
   alert("Save button is working!");
 
-  if (!validateGift()) return;
+  console.log("Checking gift details...");
 
-  const loggedIn = await ensureLoggedIn();
+if (!validateGift()) {
+  alert("Gift validation failed. Check the required fields.");
+  return;
+}
 
-  if (!loggedIn) return;
+console.log("Checking login...");
+
+const loggedIn = await ensureLoggedIn();
+
+if (!loggedIn) {
+  alert("Please log in before saving.");
+  return;
+}
+
+alert("Validation and login successful!");
 
   const button = $("saveGiftButton");
 
