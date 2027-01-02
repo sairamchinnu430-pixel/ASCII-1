@@ -1,487 +1,442 @@
-// =============================================
-// SURPRISE GIFT WEBSITE - GIFT.JS
-// =============================================
+// ============================================
+// SURPRISE GIFT WEBSITE
+// COMPLETE GIFT.JS - PART 1
+// ============================================
 
-"use strict";
+(() => {
+  "use strict";
 
-// =============================================
-// GLOBAL VARIABLES
-// =============================================
+  // ==========================================
+  // GLOBAL VARIABLES
+  // ==========================================
 
-let currentUser = null;
-let selectedPhotos = [];
-let specialPhotoIndex = 0;
-let selectedMusic = null;
-let savedGiftCode = null;
-let uploadedPhotoUrls = [];
-let uploadedMusicUrl = null;
+  const clientInstance = supabaseClient;
+  let currentUser = null;
+  let selectedPhotos = [];
+  let specialPhotoIndex = 0;
+  let selectedMusic = null;
+  let savedGiftCode = null;
+  let localPreview = false;
 
-let previewPhotoUrls = [];
-let previewMusicUrl = null;
+  const $ = id => document.getElementById(id);
 
-const MAX_PHOTOS = 30;
-const STORAGE_BUCKET = "gift-media";
+  // ==========================================
+  // TOAST MESSAGE
+  // ==========================================
 
-// =============================================
-// SUPABASE CLIENT
-// =============================================
+  function showToast(message) {
+    const toast = $("toast");
 
-function getSupabase() {
-  if (typeof supabaseClient !== "undefined") {
-    return supabaseClient;
+    if (!toast) {
+      alert(message);
+      return;
+    }
+
+    toast.textContent = message;
+    toast.hidden = false;
+
+    clearTimeout(showToast.timer);
+
+    showToast.timer = setTimeout(() => {
+      toast.hidden = true;
+    }, 3000);
   }
 
-  console.error("Supabase client not found. Check supabase.js");
-  return null;
-}
+  // ==========================================
+  // STEP NAVIGATION
+  // ==========================================
 
-// =============================================
-// AUTHENTICATION
-// =============================================
+  function nextStep(stepNumber) {
+    const steps = document.querySelectorAll(
+      "#gift-app .step"
+    );
 
-async function checkLogin() {
-  const supabase = getSupabase();
+    steps.forEach(step => {
+      step.classList.remove("active");
+      step.hidden = true;
+    });
 
-  if (!supabase) return;
+    const target = $("step" + stepNumber);
 
-  try {
-    const {
-      data: { session },
-      error
-    } = await supabase.auth.getSession();
+    if (!target) {
+      console.error("Step not found:", stepNumber);
+      showToast("Page not found.");
+      return;
+    }
+
+    target.hidden = false;
+    target.classList.add("active");
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+
+  function editPrevious() {
+    nextStep(5);
+  }
+
+  // ==========================================
+  // SUPABASE AUTHENTICATION
+  // ==========================================
+
+  function getSupabase() {
+    if (!clientInstance) {
+      throw new Error(
+        "Supabase connection not found. Check supabase.js."
+      );
+    }
+
+    return clientInstance;
+  }
+
+  async function checkLogin() {
+    try {
+      const client = getSupabase();
+
+      const { data, error } =
+        await client.auth.getSession();
+
+      if (error) throw error;
+
+      currentUser = data.session
+        ? data.session.user
+        : null;
+
+      return currentUser;
+
+    } catch (error) {
+      console.error("Login check:", error);
+      return null;
+    }
+  }
+
+  function showLoginBox() {
+    if ($("creator-auth")) return;
+
+    const box = document.createElement("div");
+
+    box.id = "creator-auth";
+
+    box.innerHTML = `
+      <div class="auth-card">
+
+        <h2>🎁 Gift Creator Login</h2>
+
+        <p>Sign in to save and share your gifts.</p>
+
+        <input
+          type="email"
+          id="authEmail"
+          placeholder="Email address"
+        >
+
+        <input
+          type="password"
+          id="authPassword"
+          placeholder="Password"
+        >
+
+        <button id="authLoginButton">
+          Login
+        </button>
+
+        <button id="authSignupButton">
+          Create Account
+        </button>
+
+        <p id="authMessage"></p>
+
+      </div>
+    `;
+
+    document.body.appendChild(box);
+
+    $("authLoginButton").onclick = loginUser;
+    $("authSignupButton").onclick = signupUser;
+  }
+
+  async function loginUser() {
+    const email = $("authEmail").value.trim();
+    const password = $("authPassword").value;
+
+    if (!email || !password) {
+      $("authMessage").textContent =
+        "Enter your email and password.";
+      return;
+    }
+
+    try {
+      const { data, error } =
+        await getSupabase().auth.signInWithPassword({
+          email,
+          password
+        });
+
+      if (error) throw error;
+
+      currentUser = data.user;
+
+      $("creator-auth").remove();
+
+      showToast("Login successful!");
+
+    } catch (error) {
+      $("authMessage").textContent = error.message;
+    }
+  }
+
+  async function signupUser() {
+    const email = $("authEmail").value.trim();
+    const password = $("authPassword").value;
+
+    if (!email || !password) {
+      $("authMessage").textContent =
+        "Enter your email and password.";
+      return;
+    }
+
+    if (password.length < 6) {
+      $("authMessage").textContent =
+        "Password must contain at least 6 characters.";
+      return;
+    }
+
+    try {
+      const { data, error } =
+        await getSupabase().auth.signUp({
+          email,
+          password
+        });
+
+      if (error) throw error;
+
+      if (data.session) {
+        currentUser = data.user;
+        $("creator-auth").remove();
+        showToast("Account created!");
+      } else {
+        $("authMessage").textContent =
+          "Account created. Check your email to confirm it, then log in.";
+      }
+
+    } catch (error) {
+      $("authMessage").textContent = error.message;
+    }
+  }
+
+  async function ensureLoggedIn() {
+    await checkLogin();
+
+    if (currentUser) return true;
+
+    showLoginBox();
+
+    return false;
+  }
+
+  // ==========================================
+  // PHOTO SELECTION
+  // ==========================================
+
+  function initializePhotoSelection() {
+    const input = $("photoFiles");
+
+    if (!input) return;
+
+    input.addEventListener("change", event => {
+      const files = Array.from(event.target.files || []);
+
+      if (files.length > 30) {
+        showToast("You can select a maximum of 30 photos.");
+        input.value = "";
+        return;
+      }
+
+      selectedPhotos = files;
+      specialPhotoIndex = 0;
+
+      displayPhotoPreviews();
+    });
+  }
+
+  function displayPhotoPreviews() {
+    const preview = $("photoPreview");
+    const specialPreview = $("specialPhotoPreview");
+    const count = $("photoCount");
+
+    if (!preview) return;
+
+    preview.innerHTML = "";
+    specialPreview.innerHTML = "";
+
+    if (!selectedPhotos.length) {
+      count.textContent = "No photos selected";
+      return;
+    }
+
+    count.textContent =
+      selectedPhotos.length + " photos selected";
+
+    selectedPhotos.forEach((file, index) => {
+      const url = URL.createObjectURL(file);
+
+      const item = document.createElement("div");
+
+      item.className =
+        "photo-item" +
+        (index === specialPhotoIndex ? " selected" : "");
+
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = "Selected photo " + (index + 1);
+
+      const label = document.createElement("span");
+
+      label.textContent =
+        index === specialPhotoIndex
+          ? "⭐ Special Photo"
+          : "Select as Special";
+
+      item.appendChild(img);
+      item.appendChild(label);
+
+      item.addEventListener("click", () => {
+        specialPhotoIndex = index;
+        displayPhotoPreviews();
+      });
+
+      preview.appendChild(item);
+
+      if (index === specialPhotoIndex) {
+        const specialImg = document.createElement("img");
+        specialImg.src = url;
+        specialImg.alt = "Your special photo";
+
+        specialPreview.appendChild(specialImg);
+      }
+    });
+  }
+
+  // ==========================================
+  // MUSIC SELECTION
+  // ==========================================
+
+  function initializeMusicSelection() {
+    const input = $("musicFile");
+
+    if (!input) return;
+
+    input.addEventListener("change", event => {
+      selectedMusic = event.target.files[0] || null;
+
+      const name = $("musicName");
+      const audio = $("musicPreview");
+
+      if (!selectedMusic) {
+        name.textContent = "No music selected";
+        audio.hidden = true;
+        return;
+      }
+
+      name.textContent = selectedMusic.name;
+
+      audio.src = URL.createObjectURL(selectedMusic);
+      audio.hidden = false;
+    });
+  }
+
+  // ==========================================
+  // PORTRAIT SETTINGS
+  // ==========================================
+
+  function getPortraitSettings() {
+    const style = $("portraitStyle")?.value || "ascii";
+
+    const text = $("portraitText")?.value.trim() || "";
+
+    const languages = Array.from(
+      document.querySelectorAll(
+        "#portraitLanguages input:checked"
+      )
+    ).map(input => input.value);
+
+    return {
+      style,
+      text,
+      languages: languages.length ? languages : ["en"]
+    };
+  }
+
+  // ==========================================
+  // VALIDATION
+  // ==========================================
+
+  function validateGift() {
+    const recipient = $("recipientName").value.trim();
+
+    const message = $("message").value.trim();
+
+    if (!recipient) {
+      showToast("Please enter the recipient's name.");
+      nextStep(1);
+      return false;
+    }
+
+    if (!message) {
+      showToast("Please write your message.");
+      nextStep(1);
+      return false;
+    }
+
+    if (!selectedPhotos.length) {
+      showToast("Please select at least one photo.");
+      nextStep(3);
+      return false;
+    }
+
+    return true;
+  }
+
+  // ==========================================
+  // UPLOAD FILE TO SUPABASE
+  // ==========================================
+
+  async function uploadGiftFile(file, folder) {
+    const client = getSupabase();
+
+    const safeName = file.name.replace(
+      /[^a-zA-Z0-9._-]/g,
+      "_"
+    );
+
+    const filePath =
+      folder + "/" +
+      currentUser.id + "/" +
+      Date.now() + "_" +
+      Math.random().toString(36).slice(2) +
+      "_" + safeName;
+
+    const { error } = await client.storage
+      .from("gift-media")
+      .upload(filePath, file);
 
     if (error) throw error;
 
-    currentUser = session?.user || null;
+    const { data } = client.storage
+      .from("gift-media")
+      .getPublicUrl(filePath);
 
-  } catch (error) {
-    console.error("Login check failed:", error);
-  }
-}
-
-async function ensureLoggedIn() {
-  const supabase = getSupabase();
-
-  if (!supabase) {
-    alert("Supabase is not connected.");
-    return false;
+    return data.publicUrl;
   }
 
-  await checkLogin();
-
-  if (!currentUser) {
-    alert("Please log in before saving your gift.");
-    return false;
-  }
-
-  return true;
-}
-
-// =============================================
-// NAVIGATION
-// =============================================
-
-function nextStep(step) {
-  const sections = document.querySelectorAll(
-    "#gift-app .step"
-  );
-
-  sections.forEach(section => {
-    section.style.display = "none";
-  });
-
-  const selected = document.getElementById(
-    "step" + step
-  );
-
-  if (selected) {
-    selected.style.display = "flex";
-    selected.scrollIntoView({
-      behavior: "smooth",
-      block: "start"
-    });
-  }
-
-  if (step === 5) {
-    updatePortraitPreview();
-  }
-}
-
-function editPrevious() {
-  nextStep(1);
-}
-
-// =============================================
-// NOTIFICATION
-// =============================================
-
-function showToast(message) {
-  const toast = document.getElementById("toast");
-
-  if (!toast) {
-    alert(message);
-    return;
-  }
-
-  toast.textContent = message;
-  toast.style.display = "block";
-
-  clearTimeout(window.toastTimer);
-
-  window.toastTimer = setTimeout(() => {
-    toast.style.display = "none";
-  }, 3000);
-}
-
-// =============================================
-// PHOTO SELECTION
-// =============================================
-
-const photoInput = document.getElementById("photoFiles");
-
-if (photoInput) {
-  photoInput.addEventListener("change", event => {
-    const files = Array.from(event.target.files || []);
-
-    if (files.length > MAX_PHOTOS) {
-      alert("You can select a maximum of 30 photos.");
-      photoInput.value = "";
-      return;
-    }
-
-    const invalidFile = files.find(
-      file => !file.type.startsWith("image/")
-    );
-
-    if (invalidFile) {
-      alert("Please select image files only.");
-      photoInput.value = "";
-      return;
-    }
-
-    selectedPhotos.forEach(photo => {
-      URL.revokeObjectURL(photo.preview);
-    });
-
-    selectedPhotos = files.map(file => ({
-      file,
-      preview: URL.createObjectURL(file)
-    }));
-
-    specialPhotoIndex = 0;
-
-    renderPhotoPreviews();
-    updatePhotoCount();
-  });
-}
-
-// =============================================
-// DISPLAY PHOTO PREVIEWS
-// =============================================
-
-function renderPhotoPreviews() {
-  const container = document.getElementById(
-    "photoPreview"
-  );
-
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  selectedPhotos.forEach((photo, index) => {
-    const card = document.createElement("div");
-
-    card.className = "photo-card";
-
-    card.style.position = "relative";
-    card.style.cursor = "pointer";
-    card.style.border = index === specialPhotoIndex
-      ? "3px solid #ffcc55"
-      : "2px solid #ffffff33";
-
-    const img = document.createElement("img");
-
-    img.src = photo.preview;
-    img.alt = "Selected photo " + (index + 1);
-
-    img.style.width = "100%";
-    img.style.height = "120px";
-    img.style.objectFit = "cover";
-    img.style.borderRadius = "10px";
-
-    const button = document.createElement("button");
-
-    button.type = "button";
-
-    button.textContent =
-      index === specialPhotoIndex
-        ? "⭐ Special Photo"
-        : "Choose as Special";
-
-    button.style.width = "100%";
-    button.style.marginTop = "6px";
-
-    button.addEventListener("click", () => {
-      specialPhotoIndex = index;
-
-      renderPhotoPreviews();
-      renderSpecialPhotoPreview();
-    });
-
-    card.appendChild(img);
-    card.appendChild(button);
-
-    container.appendChild(card);
-  });
-
-  renderSpecialPhotoPreview();
-}
-
-// =============================================
-// SPECIAL PHOTO PREVIEW
-// =============================================
-
-function renderSpecialPhotoPreview() {
-  const container = document.getElementById(
-    "specialPhotoPreview"
-  );
-
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  if (!selectedPhotos.length) {
-    container.textContent = "No Special Photo selected.";
-    return;
-  }
-
-  const photo = selectedPhotos[specialPhotoIndex];
-
-  if (!photo) return;
-
-  const img = document.createElement("img");
-
-  img.src = photo.preview;
-  img.alt = "Special Photo";
-
-  img.style.width = "100%";
-  img.style.maxWidth = "220px";
-  img.style.borderRadius = "15px";
-
-  container.appendChild(img);
-}
-
-function updatePhotoCount() {
-  const count = document.getElementById("photoCount");
-
-  if (count) {
-    count.textContent =
-      selectedPhotos.length + " / " + MAX_PHOTOS + " photos";
-  }
-}
-
-// =============================================
-// MUSIC SELECTION
-// =============================================
-
-const musicInput = document.getElementById("musicFile");
-
-if (musicInput) {
-  musicInput.addEventListener("change", event => {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
-
-    if (!file.type.startsWith("audio/")) {
-      alert("Please select an audio file.");
-      musicInput.value = "";
-      return;
-    }
-
-    selectedMusic = file;
-
-    const name = document.getElementById("musicName");
-
-    if (name) {
-      name.textContent = file.name;
-    }
-
-    const audio = document.getElementById("musicPreview");
-
-    if (audio) {
-      audio.src = URL.createObjectURL(file);
-      audio.load();
-    }
-  });
-}
-
-// =============================================
-// PORTRAIT SETTINGS
-// =============================================
-
-function getPortraitSettings() {
-  const style = document.getElementById(
-    "portraitStyle"
-  )?.value || "ascii";
-
-  const textValue = document.getElementById(
-    "portraitText"
-  )?.value || "";
-
-  const languageInputs = document.querySelectorAll(
-    "#portraitLanguages input:checked"
-  );
-
-  const languages = Array.from(languageInputs).map(
-    input => input.value
-  );
-
-  return {
-    style,
-    text: textValue.trim(),
-    languages
-  };
-}
-
-function updatePortraitPreview() {
-  const settings = getPortraitSettings();
-
-  console.log("Portrait settings:", settings);
-}
-
-// =============================================
-// VALIDATION
-// =============================================
-
-function validateGift() {
-  const recipient = document.getElementById(
-    "recipientName"
-  )?.value.trim();
-
-  const message = document.getElementById(
-    "message"
-  )?.value.trim();
-
-  const specialMessage = document.getElementById(
-    "specialMessage"
-  )?.value.trim();
-
-  if (!recipient) {
-    alert("Please enter the recipient name.");
-    nextStep(1);
-    return false;
-  }
-
-  if (!message) {
-    alert("Please enter your message.");
-    nextStep(1);
-    return false;
-  }
-
-  if (!specialMessage) {
-    alert("Please enter your special message.");
-    nextStep(2);
-    return false;
-  }
-
-  if (!selectedPhotos.length) {
-    alert("Please select at least one photo.");
-    nextStep(3);
-    return false;
-  }
-
-  if (selectedPhotos.length > MAX_PHOTOS) {
-    alert("Maximum 30 photos allowed.");
-    nextStep(3);
-    return false;
-  }
-
-  return true;
-}
-
-// =============================================
-// UPLOAD FILE TO SUPABASE
-// =============================================
-
-async function uploadGiftFile(file, folder) {
-  const supabase = getSupabase();
-
-  if (!supabase) {
-    throw new Error("Supabase is not connected.");
-  }
-
-  const extension =
-    file.name.split(".").pop()?.toLowerCase() || "file";
-
-  const fileName =
-    folder + "/" +
-    currentUser.id + "/" +
-    Date.now() + "-" +
-    Math.random().toString(36).slice(2) +
-    "." + extension;
-
-  const { error } = await supabase.storage
-    .from(STORAGE_BUCKET)
-    .upload(fileName, file, {
-      cacheControl: "3600",
-      upsert: false
-    });
-
-  if (error) throw error;
-
-  const { data } = supabase.storage
-    .from(STORAGE_BUCKET)
-    .getPublicUrl(fileName);
-
-  return data.publicUrl;
-}
-
-// =============================================
-// UPLOAD ALL PHOTOS
-// =============================================
-
-async function uploadAllPhotos() {
-  uploadedPhotoUrls = [];
-
-  for (let i = 0; i < selectedPhotos.length; i++) {
-    showToast(
-      "Uploading photo " +
-      (i + 1) +
-      " of " +
-      selectedPhotos.length
-    );
-
-    const url = await uploadGiftFile(
-      selectedPhotos[i].file,
-      "photos"
-    );
-
-    uploadedPhotoUrls.push(url);
-  }
-
-  return uploadedPhotoUrls;
-}
-
-// =============================================
-// UPLOAD MUSIC
-// =============================================
-
-async function uploadMusic() {
-  if (!selectedMusic) {
-    return null;
-  }
-
-  showToast("Uploading music...");
-
-  return await uploadGiftFile(
-    selectedMusic,
-    "music"
-  );
-}
-
-// =============================================
+  // ==========================================
+  // END OF PART 1
+  // ==========================================
+  // ============================================
 // SAVE GIFT
-// =============================================
+// ============================================
 
 async function saveGift() {
   if (!validateGift()) return;
@@ -490,71 +445,56 @@ async function saveGift() {
 
   if (!loggedIn) return;
 
-  const supabase = getSupabase();
-
-  const button = document.querySelector(
-    '[onclick="saveGift()"]'
-  );
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = "Saving...";
-  }
+  const button = $("saveGiftButton");
 
   try {
-    showToast("Uploading your photos...");
+    button.disabled = true;
+    button.textContent = "Uploading...";
 
-    await uploadAllPhotos();
+    const photoUrls = [];
 
-    uploadedMusicUrl = await uploadMusic();
+    for (let i = 0; i < selectedPhotos.length; i++) {
+      button.textContent =
+        `Uploading photo ${i + 1}/${selectedPhotos.length}`;
+
+      const url = await uploadGiftFile(
+        selectedPhotos[i],
+        "photos"
+      );
+
+      photoUrls.push(url);
+    }
+
+    let musicUrl = "";
+
+    if (selectedMusic) {
+      button.textContent = "Uploading music...";
+
+      musicUrl = await uploadGiftFile(
+        selectedMusic,
+        "music"
+      );
+    }
 
     const settings = getPortraitSettings();
 
-    const recipient = document.getElementById(
-      "recipientName"
-    ).value.trim();
+    button.textContent = "Saving gift...";
 
-    const message = document.getElementById(
-      "message"
-    ).value.trim();
-
-    const specialMessage = document.getElementById(
-      "specialMessage"
-    ).value.trim();
-
-    const specialPhotoUrl =
-      uploadedPhotoUrls[specialPhotoIndex];
-
-    if (!specialPhotoUrl) {
-      throw new Error("Special Photo upload failed.");
-    }
-
-    const giftData = {
-      recipient_name: recipient,
-      message: message,
-      special_message: specialMessage,
-
-      // Existing single-photo compatibility
-      photo_url: specialPhotoUrl,
-
-      music_url: uploadedMusicUrl,
-
-      portrait_style: settings.style,
-      portrait_text: settings.text,
-      portrait_languages: settings.languages,
-
-      // New multiple-photo support
-      photo_urls: uploadedPhotoUrls,
-      special_photo_index: specialPhotoIndex,
-
-      created_by: currentUser.id
-    };
-
-    showToast("Saving your gift...");
-
-    const { data, error } = await supabase
+    const { data, error } = await getSupabase()
       .from("gifts")
-      .insert(giftData)
+      .insert({
+        recipient_name: $("recipientName").value.trim(),
+        message: $("message").value.trim(),
+        special_message: $("specialMessage").value.trim(),
+        photo_url: photoUrls[specialPhotoIndex],
+        music_url: musicUrl || null,
+        portrait_style: settings.style,
+        portrait_text: settings.text,
+        portrait_languages: settings.languages,
+        photo_urls: photoUrls,
+        special_photo_index: specialPhotoIndex,
+        created_by: currentUser.id
+      })
       .select("gift_code")
       .single();
 
@@ -562,47 +502,29 @@ async function saveGift() {
 
     savedGiftCode = data.gift_code;
 
-    showToast("Gift saved successfully! 🎁");
+    $("giftResult").hidden = false;
+    $("createLinkButton").hidden = false;
 
-    const result = document.getElementById(
-      "giftResult"
-    );
-
-    if (result) {
-      result.style.display = "block";
-    }
-
-    const linkButton = document.querySelector(
-      '[onclick="createGiftLink()"]'
-    );
-
-    if (linkButton) {
-      linkButton.disabled = false;
-    }
+    showToast("Gift saved successfully!");
 
   } catch (error) {
-    console.error("Gift saving error:", error);
+    console.error("Save gift error:", error);
 
-    alert(
-      "Could not save your gift.\n\n" +
-      (error.message || "Please try again.")
-    );
+    showToast("Could not save gift: " + error.message);
 
   } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = "Save Gift";
-    }
+    button.disabled = false;
+    button.textContent = "💾 Save Gift";
   }
 }
 
-// =============================================
-// CREATE SHAREABLE LINK
-// =============================================
+// ============================================
+// CREATE GIFT LINK
+// ============================================
 
 function createGiftLink() {
   if (!savedGiftCode) {
-    alert("Please save your gift first.");
+    showToast("Please save your gift first.");
     return;
   }
 
@@ -612,175 +534,228 @@ function createGiftLink() {
     "?gift=" +
     encodeURIComponent(savedGiftCode);
 
-  const linkInput = document.getElementById(
-    "giftLink"
-  );
+  $("giftLink").value = link;
+  $("giftResult").hidden = false;
 
-  if (linkInput) {
-    linkInput.value = link;
-  }
+  const qr = $("giftQR");
 
-  const result = document.getElementById(
-    "giftResult"
-  );
+  qr.innerHTML = "";
 
-  if (result) {
-    result.style.display = "block";
-  }
+  const image = document.createElement("img");
 
-  generateQR(link);
+  image.alt = "Gift QR code";
 
-  showToast("Your gift link is ready! 🎁");
+  image.src =
+    "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" +
+    encodeURIComponent(link);
+
+  qr.appendChild(image);
+
+  showToast("Your gift link is ready!");
 }
 
-// =============================================
-// QR CODE
-// =============================================
-
-function generateQR(link) {
-  const container = document.getElementById("giftQR");
-
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  function createCode() {
-    if (typeof QRCode === "undefined") {
-      container.textContent =
-        "QR library could not load.";
-      return;
-    }
-
-    new QRCode(container, {
-      text: link,
-      width: 180,
-      height: 180,
-      colorDark: "#21182f",
-      colorLight: "#ffffff"
-    });
-  }
-
-  if (typeof QRCode !== "undefined") {
-    createCode();
-    return;
-  }
-
-  const script = document.createElement("script");
-
-  script.src =
-    "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
-
-  script.onload = createCode;
-
-  script.onerror = () => {
-    container.textContent = "QR code unavailable.";
-  };
-
-  document.head.appendChild(script);
-}
-
-// =============================================
+// ============================================
 // COPY GIFT LINK
-// =============================================
+// ============================================
 
 async function copyGiftLink() {
-  const input = document.getElementById("giftLink");
-
-  if (!input?.value) return;
+  const link = $("giftLink").value;
 
   try {
-    await navigator.clipboard.writeText(input.value);
-    showToast("Gift link copied!");
-  } catch {
-    input.select();
+    await navigator.clipboard.writeText(link);
+    showToast("Link copied!");
+  } catch (error) {
+    $("giftLink").select();
     document.execCommand("copy");
-    showToast("Gift link copied!");
+    showToast("Link copied!");
   }
 }
 
-// =============================================
+// ============================================
+// SHARE GIFT
+// ============================================
+
+async function shareGift() {
+  const link = $("giftLink").value;
+
+  if (!link) return;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: "A Special Surprise",
+        text: "Someone created a special gift for you!",
+        url: link
+      });
+    } catch (error) {
+      console.log("Share cancelled.");
+    }
+  } else {
+    await copyGiftLink();
+  }
+}
+
+// ============================================
 // TEST YOUR SURPRISE
-// =============================================
+// ============================================
 
 function testGiftPreview() {
   if (!validateGift()) return;
 
-  previewPhotoUrls = selectedPhotos.map(
-    photo => photo.preview
+  localPreview = true;
+
+  const photoUrls = selectedPhotos.map(file =>
+    URL.createObjectURL(file)
   );
 
-  previewMusicUrl = selectedMusic
+  const musicUrl = selectedMusic
     ? URL.createObjectURL(selectedMusic)
-    : null;
+    : "";
+
+  const settings = getPortraitSettings();
 
   const gift = {
-    recipient_name:
-      document.getElementById("recipientName").value,
-
-    message:
-      document.getElementById("message").value,
-
-    special_message:
-      document.getElementById("specialMessage").value,
-
-    photo_url:
-      previewPhotoUrls[specialPhotoIndex],
-
-    photo_urls: previewPhotoUrls,
-
+    recipient_name: $("recipientName").value.trim(),
+    message: $("message").value.trim(),
+    special_message: $("specialMessage").value.trim(),
+    photo_urls: photoUrls,
+    photo_url: photoUrls[specialPhotoIndex],
     special_photo_index: specialPhotoIndex,
-
-    music_url: previewMusicUrl,
-
-    ...getPortraitSettings()
+    music_url: musicUrl,
+    portrait_style: settings.style,
+    portrait_text: settings.text,
+    portrait_languages: settings.languages
   };
 
-  openRecipientExperience(gift, true);
+  openRecipientExperience(gift);
 }
 
-// =============================================
-// RECIPIENT VIEW
-// =============================================
+// ============================================
+// SHOW RECIPIENT SECTION
+// ============================================
 
 function showRecipientSection(id) {
   document.querySelectorAll(
     "#recipient-view > section"
   ).forEach(section => {
-    section.style.display = "none";
+    section.hidden = true;
   });
 
-  const selected = document.getElementById(id);
+  const section = $(id);
 
-  if (selected) {
-    selected.style.display = "flex";
+  if (section) {
+    section.hidden = false;
   }
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
-// =============================================
+// ============================================
 // OPEN RECIPIENT EXPERIENCE
-// =============================================
+// ============================================
 
-function openRecipientExperience(gift, isPreview = false) {
-  const creator = document.getElementById("gift-app");
-  const recipientView = document.getElementById(
-    "recipient-view"
-  );
+function openRecipientExperience(gift) {
+  $("gift-app").hidden = true;
+  $("recipient-view").hidden = false;
 
-  if (creator) creator.style.display = "none";
+  $("recipient-message").querySelector("h2").textContent =
+    gift.recipient_name || "A Special Person";
 
-  if (recipientView) {
-    recipientView.style.display = "block";
+  $("recipientText").textContent =
+    gift.message || "";
+
+  $("recipientSpecialText").textContent =
+    gift.special_message || "";
+
+  const audio = $("recipientAudio");
+
+  if (gift.music_url) {
+    audio.src = gift.music_url;
+    audio.hidden = false;
+  } else {
+    audio.removeAttribute("src");
+    audio.hidden = true;
   }
 
-  window.currentGift = gift;
-  window.isGiftPreview = isPreview;
+  $("openSurprise").onclick = () => {
+    if (gift.music_url) {
+      showRecipientSection("recipient-music");
+
+      audio.play().catch(() => {
+        console.log("Music requires a play action.");
+      });
+    } else {
+      showRecipientSection("recipient-message");
+    }
+  };
+
+  $("continueMusic").onclick = () => {
+    showRecipientSection("recipient-message");
+  };
+
+  $("showSpecialMessage").onclick = () => {
+    showRecipientSection("recipient-special");
+  };
+
+  $("showPortrait").onclick = () => {
+    displayRecipientPortrait(gift);
+  };
 
   showRecipientSection("recipient-welcome");
 }
 
-// =============================================
+// ============================================
+// DISPLAY FINAL PHOTO ANIMATION
+// ============================================
+
+function displayRecipientPortrait(gift) {
+  showRecipientSection("recipient-portrait");
+
+  const photos = gift.photo_urls || [];
+
+  const index = Number(gift.special_photo_index || 0);
+
+  const specialPhoto =
+    photos[index] || gift.photo_url || "";
+
+  const portraitText = gift.portrait_text || "";
+
+  $("recipientPortraitText").textContent = portraitText;
+
+  const area = $("recipientPortraitArea");
+
+  area.innerHTML = "";
+
+  if (
+    typeof window.startMultiPhotoReveal === "function" &&
+    photos.length
+  ) {
+    window.startMultiPhotoReveal(
+      photos,
+      specialPhoto,
+      portraitText,
+      gift.portrait_style || "ascii"
+    );
+
+    return;
+  }
+
+  if (specialPhoto) {
+    const image = document.createElement("img");
+
+    image.src = specialPhoto;
+    image.alt = "Special memory";
+
+    area.appendChild(image);
+  }
+}
+
+// ============================================
 // LOAD GIFT FROM SHARED LINK
-// =============================================
+// ============================================
 
 async function loadRecipientGift() {
   const params = new URLSearchParams(
@@ -791,12 +766,11 @@ async function loadRecipientGift() {
 
   if (!giftCode) return false;
 
-  const supabase = getSupabase();
-
-  if (!supabase) return false;
+  $("gift-app").hidden = true;
+  $("recipient-view").hidden = false;
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getSupabase()
       .rpc("get_gift_by_code_v3", {
         p_gift_code: giftCode
       });
@@ -808,250 +782,79 @@ async function loadRecipientGift() {
       : data;
 
     if (!gift) {
-      alert("This gift could not be found.");
-      return false;
+      throw new Error("Gift not found.");
     }
 
-    window.currentGift = gift;
-    window.isGiftPreview = false;
-
-    openRecipientExperience(gift, false);
+    openRecipientExperience(gift);
 
     return true;
 
   } catch (error) {
-    console.error("Gift loading error:", error);
+    console.error("Load gift error:", error);
 
-    alert(
-      "Could not load this gift. Please try again."
-    );
+    $("recipient-view").innerHTML = `
+      <section style="
+        min-height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        text-align:center;
+        padding:25px;
+      ">
+        <div>
+          <h1>Gift not found 🎁</h1>
+          <p>This gift link may be invalid.</p>
+        </div>
+      </section>
+    `;
 
-    return false;
+    return true;
   }
 }
 
-// =============================================
-// OPEN SURPRISE BUTTON
-// =============================================
-
-const openButton = document.getElementById(
-  "openSurprise"
-);
-
-if (openButton) {
-  openButton.addEventListener("click", startRecipientGift);
-}
-
-// =============================================
-// START RECIPIENT EXPERIENCE
-// =============================================
-
-function startRecipientGift() {
-  const gift = window.currentGift;
-
-  if (!gift) return;
-
-  const audio = document.getElementById(
-    "recipientAudio"
-  );
-
-  if (audio && gift.music_url) {
-    audio.src = gift.music_url;
-
-    audio.play().catch(() => {
-      console.log("Music requires user interaction.");
-    });
-  }
-
-  showRecipientSection("recipient-music");
-}
-
-// =============================================
-// CONTINUE AFTER MUSIC
-// =============================================
-
-const continueMusic = document.getElementById(
-  "continueMusic"
-);
-
-if (continueMusic) {
-  continueMusic.addEventListener("click", () => {
-    const gift = window.currentGift;
-
-    if (!gift) return;
-
-    const name = document.getElementById(
-      "recipientName"
-    );
-
-    const message = document.getElementById(
-      "recipientText"
-    );
-
-    if (name) {
-      name.textContent = gift.recipient_name || "";
-    }
-
-    if (message) {
-      message.textContent = gift.message || "";
-    }
-
-    showRecipientSection("recipient-message");
-  });
-}
-
-// =============================================
-// SHOW SPECIAL MESSAGE
-// =============================================
-
-const specialButton = document.getElementById(
-  "showSpecialMessage"
-);
-
-if (specialButton) {
-  specialButton.addEventListener("click", () => {
-    const gift = window.currentGift;
-
-    if (!gift) return;
-
-    const element = document.getElementById(
-      "recipientSpecialText"
-    );
-
-    if (element) {
-      element.textContent =
-        gift.special_message || "";
-    }
-
-    showRecipientSection("recipient-special");
-  });
-}
-
-// =============================================
-// SHOW PHOTO ANIMATION
-// =============================================
-
-const portraitButton = document.getElementById(
-  "showPortrait"
-);
-
-if (portraitButton) {
-  portraitButton.addEventListener("click", () => {
-    displayRecipientPortrait();
-  });
-}
-
-// =============================================
-// DISPLAY RECIPIENT PORTRAIT
-// =============================================
-
-function displayRecipientPortrait() {
-  const gift = window.currentGift;
-
-  if (!gift) return;
-
-  showRecipientSection("recipient-portrait");
-
-  const container = document.getElementById(
-    "recipientPortraitArea"
-  );
-
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  const photos =
-    Array.isArray(gift.photo_urls) &&
-    gift.photo_urls.length
-      ?  gift.photo_urls
-      : [gift.photo_url];
-
-  const specialIndex = Math.min(
-    Math.max(Number(gift.special_photo_index) || 0, 0),
-    photos.length - 1
-  );
-
-  const specialPhoto = photos[specialIndex];
-
-  // Give the animation engine the complete photo collection.
-  if (typeof window.startMultiPhotoReveal === "function") {
-    window.startMultiPhotoReveal(
-      photos,
-      specialPhoto,
-      gift.portrait_text || "",
-      gift.portrait_style || "ascii"
-    );
-
-    return;
-  }
-
-  // Fallback until the multi-photo animation engine is installed.
-  const image = document.createElement("img");
-
-  image.src = specialPhoto;
-  image.alt = "Special Photo";
-
-  image.style.width = "100%";
-  image.style.maxWidth = "450px";
-  image.style.borderRadius = "20px";
-
-  container.appendChild(image);
-
-  const text = document.getElementById(
-    "recipientPortraitText"
-  );
-
-  if (text) {
-    text.textContent = gift.portrait_text || "";
-  }
-}
-
-// =============================================
+// ============================================
 // INITIALIZE WEBSITE
-// =============================================
+// ============================================
 
 async function initializeGiftApp() {
-  const isRecipient = await loadRecipientGift();
+  const giftLinkLoaded = await loadRecipientGift();
 
-  if (!isRecipient) {
-    const creator = document.getElementById(
-      "gift-app"
-    );
+  if (giftLinkLoaded) return;
 
-    const recipientView = document.getElementById(
-      "recipient-view"
-    );
+  $("recipient-view").hidden = true;
+  $("gift-app").hidden = false;
 
-    if (creator) creator.style.display = "block";
+  nextStep(1);
 
-    if (recipientView) {
-      recipientView.style.display = "none";
-    }
+  initializePhotoSelection();
+  initializeMusicSelection();
 
-    nextStep(1);
-
-    await checkLogin();
-  }
+  await checkLogin();
 }
 
-// =============================================
-// EXPOSE FUNCTIONS FOR HTML BUTTONS
-// =============================================
+// ============================================
+// EXPOSE BUTTON FUNCTIONS
+// ============================================
 
 window.nextStep = nextStep;
 window.editPrevious = editPrevious;
 window.saveGift = saveGift;
 window.createGiftLink = createGiftLink;
-window.testGiftPreview = testGiftPreview;
 window.copyGiftLink = copyGiftLink;
-window.displayRecipientPortrait =
-  displayRecipientPortrait;
+window.shareGift = shareGift;
+window.testGiftPreview = testGiftPreview;
 
-// =============================================
-// START
-// =============================================
+// ============================================
+// START WEBSITE
+// ============================================
 
-document.addEventListener(
-  "DOMContentLoaded",
-  initializeGiftApp
-);
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeGiftApp
+  );
+} else {
+  initializeGiftApp();
+}
+
+})();
