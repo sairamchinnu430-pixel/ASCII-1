@@ -456,36 +456,23 @@
 // SAVE GIFT
 // ============================================
 async function saveGift() {
-  console.log("SAVE BUTTON CLICKED");
-  alert("Save button is working!");
 
-  console.log("Checking gift details...");
+  if (!validateGift()) return;
 
-if (!validateGift()) {
-  alert("Gift validation failed. Check the required fields.");
-  return;
-}
-
-console.log("Checking login...");
-
-const loggedIn = await ensureLoggedIn();
-
-if (!loggedIn) {
-  alert("Please log in before saving.");
-  return;
-}
-
-alert("Validation and login successful!");
+  const loggedIn = await ensureLoggedIn();
+  if (!loggedIn) return;
 
   const button = $("saveGiftButton");
 
   try {
     button.disabled = true;
-    button.textContent = "Uploading...";
+    button.textContent = "Preparing gift...";
 
+    // STEP 1: Upload photos
     const photoUrls = [];
 
     for (let i = 0; i < selectedPhotos.length; i++) {
+
       button.textContent =
         `Uploading photo ${i + 1}/${selectedPhotos.length}`;
 
@@ -497,9 +484,11 @@ alert("Validation and login successful!");
       photoUrls.push(url);
     }
 
+    // STEP 2: Upload music
     let musicUrl = "";
 
     if (selectedMusic) {
+
       button.textContent = "Uploading music...";
 
       musicUrl = await uploadGiftFile(
@@ -508,8 +497,10 @@ alert("Validation and login successful!");
       );
     }
 
+    // STEP 3: Get portrait settings
     const settings = getPortraitSettings();
 
+    // STEP 4: Save gift in database
     button.textContent = "Saving gift...";
 
     const { data, error } = await getSupabase()
@@ -518,13 +509,18 @@ alert("Validation and login successful!");
         recipient_name: $("recipientName").value.trim(),
         message: $("message").value.trim(),
         special_message: $("specialMessage").value.trim(),
+
         photo_url: photoUrls[specialPhotoIndex],
+        photo_urls: photoUrls,
+
         music_url: musicUrl || null,
+
         portrait_style: settings.style,
         portrait_text: settings.text,
         portrait_languages: settings.languages,
-        photo_urls: photoUrls,
+
         special_photo_index: specialPhotoIndex,
+
         created_by: currentUser.id
       })
       .select("gift_code")
@@ -532,24 +528,38 @@ alert("Validation and login successful!");
 
     if (error) throw error;
 
+    if (!data || !data.gift_code) {
+      throw new Error("Gift code was not generated.");
+    }
+
     savedGiftCode = data.gift_code;
 
+    // STEP 5: Show result section
     $("giftResult").hidden = false;
-    $("createLinkButton").hidden = false;
 
-    showToast("Gift saved successfully!");
+    // STEP 6: Generate link and QR automatically
+    button.textContent = "Creating gift link...";
+
+    createGiftLink();
+
+    showToast("🎉 Gift saved! Your link is ready.");
 
   } catch (error) {
+
     console.error("Save gift error:", error);
 
-    showToast("Could not save gift: " + error.message);
+    alert(
+      "Gift saving failed:\n" +
+      (error.message || "Unknown error")
+    );
 
   } finally {
+
     button.disabled = false;
     button.textContent = "💾 Save Gift";
+
   }
 }
-
 // ============================================
 // CREATE GIFT LINK
 // ============================================
